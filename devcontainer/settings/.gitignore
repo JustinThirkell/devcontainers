@@ -1,0 +1,6 @@
+# 1Password service account token - contains sensitive credentials
+.op-service-account-token
+
+# Personal git identity - contains your name and email
+# Create this file manually: [user] name = ... email = ...
+gitconfig.personal

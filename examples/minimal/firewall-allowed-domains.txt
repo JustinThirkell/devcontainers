@@ -1,0 +1,4 @@
+# No stack-specific domains for the minimal example.
+# Only the common domains from devcontainer/firewall/allowed-domains.txt apply:
+#   my.1password.com
+#   api.anthropic.com

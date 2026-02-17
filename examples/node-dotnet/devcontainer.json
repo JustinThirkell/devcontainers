@@ -1,0 +1,44 @@
+{
+	"name": "Claude Code Sandbox - ${localWorkspaceFolderBasename}",
+	"dockerComposeFile": "docker-compose.yml",
+	"service": "devcontainer",
+	"runServices": ["postgres", "localstack"],
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"dbaeumer.vscode-eslint",
+				"esbenp.prettier-vscode",
+				"ms-dotnettools.csharp",
+				"ms-dotnettools.vscode-dotnet-runtime"
+			],
+			"settings": {
+				"editor.formatOnSave": true,
+				"editor.defaultFormatter": "esbenp.prettier-vscode",
+				"terminal.integrated.defaultProfile.linux": "zsh",
+				"terminal.integrated.profiles.linux": {
+					"bash": { "path": "bash", "icon": "terminal-bash" },
+					"zsh": { "path": "zsh" }
+				}
+			}
+		}
+	},
+	"remoteUser": "containeruser",
+	"mounts": [
+		"source=claude-code-bashhistory-${devcontainerId},target=/commandhistory,type=volume",
+		"source=claude-code-config-${devcontainerId},target=/home/containeruser/.claude,type=volume"
+	],
+	"containerEnv": {
+		"NODE_OPTIONS": "--max-old-space-size=4096",
+		"CLAUDE_CONFIG_DIR": "/home/containeruser/.claude",
+		"DEVCONTAINER_PROFILE": "${localEnv:DEVCONTAINER_PROFILE:default}",
+		"DEVCONTAINER_USE_GITHUB_DEPLOY_KEY": "${localEnv:DEVCONTAINER_USE_GITHUB_DEPLOY_KEY:}",
+		"DEBUG_DEVCONTAINER": "true"
+	},
+	"remoteEnv": {
+		"SSH_AUTH_SOCK": "${localEnv:DEVCONTAINER_USE_GITHUB_DEPLOY_KEY:${localEnv:SSH_AUTH_SOCK}}"
+	},
+	"workspaceFolder": "/workspace",
+	"postCreateCommand": "echo 'Container created successfully'",
+	"postStartCommand": "bash -c 'sudo /usr/local/bin/init-firewall.sh > /tmp/firewall-setup.log 2>&1 && /workspace/.devcontainer/scripts/setup-environment.sh'",
+	"waitFor": "postStartCommand"
+}

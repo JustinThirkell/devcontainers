@@ -1,0 +1,12 @@
+{
+  "apiKeyHelper": "/workspace/.devcontainer/scripts/claude-api-key-retriever.sh",
+  "defaultMode": "bypassPermissions",
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "npx ccusage@latest statusline"
+  }
+}

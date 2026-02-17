@@ -1,0 +1,5 @@
+# 1Password service account token - contains sensitive credentials
+.op-service-account-token
+
+# Git configuration - contains user email
+gitconfig
