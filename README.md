@@ -73,14 +73,14 @@ Before running any setup scripts, ensure you have:
 ### Quick Start
 
 ```bash
-~/devcontainers/repo-init/all-in-one.sh /path/to/repo [example-name]
+~/dev/cp/devcontainers/repo-init/all-in-one.sh /path/to/repo [example-name]
 ```
 
 Examples:
 ```bash
-~/devcontainers/repo-init/all-in-one.sh ~/dev/my-app node
-~/devcontainers/repo-init/all-in-one.sh ~/dev/cp/CarePatron-App node-dotnet
-~/devcontainers/repo-init/all-in-one.sh ~/dev/my-unusual-stack   # no example — infra only
+~/dev/cp/devcontainers/repo-init/all-in-one.sh ~/dev/my-app node
+~/dev/cp/devcontainers/repo-init/all-in-one.sh ~/dev/cp/CarePatron-App node-dotnet
+~/dev/cp/devcontainers/repo-init/all-in-one.sh ~/dev/my-unusual-stack   # no example — infra only
 ```
 
 Available examples: `minimal`, `node`, `dotnet`, `node-dotnet`, `python`
@@ -101,7 +101,7 @@ Available examples: `minimal`, `node`, `dotnet`, `node-dotnet`, `python`
 
 ```bash
 cd ~/dev/repo-name
-~/devcontainers/repo-init/op-vault.sh
+~/dev/cp/devcontainers/repo-init/op-vault.sh
 ```
 
 Creates `Devcontainer {repo-name}` in 1Password. Idempotent — safe to re-run.
@@ -109,7 +109,7 @@ Creates `Devcontainer {repo-name}` in 1Password. Idempotent — safe to re-run.
 #### Step 2: Create service account
 
 ```bash
-~/devcontainers/repo-init/op-service-account.sh
+~/dev/cp/devcontainers/repo-init/op-service-account.sh
 ```
 
 Creates a service account with read-only access to the repo vault. Token is stored in your `Private` vault as `1Password Service Account Devcontainer {repo-name} {YYYYMMDD}`.
@@ -117,7 +117,7 @@ Creates a service account with read-only access to the repo vault. Token is stor
 #### Step 3: Create GitHub deploy key
 
 ```bash
-~/devcontainers/repo-init/github-deploy-key.sh
+~/dev/cp/devcontainers/repo-init/github-deploy-key.sh
 ```
 
 Generates an Ed25519 SSH key in 1Password, uploads the public key to the GitHub repo as a deploy key, stores the private key in the repo vault as `GitHub SSH Key {repo-name} {YYYYMMDD}`.
@@ -125,7 +125,7 @@ Generates an Ed25519 SSH key in 1Password, uploads the public key to the GitHub 
 #### Step 4: Store Claude API key
 
 ```bash
-~/devcontainers/repo-init/claude-api-key.sh
+~/dev/cp/devcontainers/repo-init/claude-api-key.sh
 ```
 
 Interactive. The script will:
@@ -137,7 +137,7 @@ Go to [console.anthropic.com](https://console.anthropic.com) → API Keys → Cr
 #### Step 5: Initialize devcontainer
 
 ```bash
-~/devcontainers/repo-init/init-devcontainer.sh ~/dev/repo-name [example-name]
+~/dev/cp/devcontainers/repo-init/init-devcontainer.sh ~/dev/repo-name [example-name]
 ```
 
 Copies shared infrastructure into `.devcontainer/` and generates the firewall script. Pass an example name to also get example Dockerfile and devcontainer.json to use as starting points.
@@ -405,10 +405,10 @@ Verify the 1Password item title matches: `Claude API Key {repo-name} {YYYYMMDD}`
 
 ```bash
 # New deploy key
-~/devcontainers/repo-init/github-deploy-key.sh /path/to/repo
+~/dev/cp/devcontainers/repo-init/github-deploy-key.sh /path/to/repo
 
 # Refresh .op-service-account-token in an existing repo
-~/devcontainers/repo-init/init-devcontainer.sh /path/to/repo
+~/dev/cp/devcontainers/repo-init/init-devcontainer.sh /path/to/repo
 ```
 
 ### Updating Shared Scripts
@@ -416,7 +416,7 @@ Verify the 1Password item title matches: `Claude API Key {repo-name} {YYYYMMDD}`
 Edit files in `devcontainer/scripts/`, then re-run `init-devcontainer.sh` for each affected repo:
 
 ```bash
-~/devcontainers/repo-init/init-devcontainer.sh /path/to/repo [example-name]
+~/dev/cp/devcontainers/repo-init/init-devcontainer.sh /path/to/repo [example-name]
 ```
 
 Pass `-yolo` to overwrite without backup.
