@@ -246,10 +246,8 @@ main() {
     info_log ""
     info_log "Next steps:"
     if [ -n "$EXAMPLE_NAME" ]; then
-        info_log "  1. Rename .devcontainer/Dockerfile.example → Dockerfile"
-        info_log "  2. Rename .devcontainer/devcontainer.json.example → devcontainer.json"
-        info_log "  3. Customize the Dockerfile for your repo's specific needs"
-        info_log "  4. Create .devcontainer/gitconfig.personal with your git identity"
+        info_log "  1. Customize the Dockerfile for your repo's specific needs"
+        info_log "  2. Create .devcontainer/gitconfig.personal with your git identity"
     else
         info_log "  1. Create .devcontainer/Dockerfile (use examples/ as reference)"
         info_log "  2. Create .devcontainer/devcontainer.json (use examples/ as reference)"
