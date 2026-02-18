@@ -38,6 +38,6 @@
 	"workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
 	"workspaceFolder": "/workspace",
 	"postCreateCommand": "echo 'Container created successfully'",
-	"postStartCommand": "bash -c 'sudo /usr/local/bin/init-firewall.sh > /tmp/firewall-setup.log 2>&1 && /workspace/.devcontainer/scripts/setup-environment.sh'",
+	"postStartCommand": "/workspace/.devcontainer/scripts/post-start-command.sh",
 	"waitFor": "postStartCommand"
 }
