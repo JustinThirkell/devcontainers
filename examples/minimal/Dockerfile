@@ -41,6 +41,9 @@ RUN curl -sS https://downloads.1password.com/linux/keys/1password.asc | \
   apt-get install -y 1password-cli && \
   apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Upgrade npm to avoid optional dependency hang bug in npm 10
+RUN npm install -g npm@latest
+
 # Create non-root user
 ARG USERNAME=containeruser
 RUN useradd -m -s /bin/zsh -u 1001 $USERNAME && \
@@ -57,9 +60,9 @@ ENV SHELL=/bin/zsh
 ENV EDITOR=nano
 ENV VISUAL=nano
 
-# Create workspace and config directories
-RUN mkdir -p /workspace /home/$USERNAME/.claude && \
-  chown -R $USERNAME:$USERNAME /workspace /home/$USERNAME/.claude
+# Create workspace, config, and npm-global directories
+RUN mkdir -p /workspace /home/$USERNAME/.claude /usr/local/share/npm-global && \
+  chown -R $USERNAME:$USERNAME /workspace /home/$USERNAME/.claude /usr/local/share/npm-global
 
 WORKDIR /workspace
 
@@ -70,9 +73,8 @@ ENV NPM_CONFIG_PREFIX=/usr/local/share/npm-global
 ENV PATH=$PATH:/usr/local/share/npm-global/bin
 
 # Install Claude Code
-RUN sudo mkdir -p /usr/local/share/npm-global && \
-  sudo chown -R $USERNAME:$USERNAME /usr/local/share/npm-global && \
-  npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
+# --omit=optional skips platform-specific sharp binaries (npm 10 hangs fetching these)
+RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} --omit=optional
 
 RUN mkdir -p /home/$USERNAME/.claude
 
