@@ -6,17 +6,12 @@ IFS=$'\n\t'
 # Do not run this directly; use the generated script in your repo.
 
 # ============================================================================
-# Source Shared Utilities
+# Logging Utilities (self-contained — no external dependencies)
 # ============================================================================
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-COMMON_FILE="$SCRIPT_DIR/scripts/common.sh"
-if [ -f "$COMMON_FILE" ]; then
-    source "$COMMON_FILE"
-else
-    debug_log() { [ "${DEBUG_DEVCONTAINER:-false}" = "true" ] && echo "[DEBUG] $*" >&2; }
-    info_log() { echo "[INFO] $*" >&2; }
-    error_log() { echo "[ERROR] $*" >&2; }
-fi
+debug_log() { [ "${DEBUG_DEVCONTAINER:-false}" = "true" ] && echo "[DEBUG] $*" >&2; }
+info_log()  { echo "[INFO] $*" >&2; }
+warn_log()  { echo "[WARN] $*" >&2; }
+error_log() { echo "[ERROR] $*" >&2; }
 
 # ============================================================================
 # Main Script
