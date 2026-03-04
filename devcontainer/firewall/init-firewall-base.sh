@@ -8,7 +8,7 @@ IFS=$'\n\t'
 # ============================================================================
 # Logging Utilities (self-contained — no external dependencies)
 # ============================================================================
-debug_log() { [ "${DEBUG_DEVCONTAINER:-false}" = "true" ] && echo "[DEBUG] $*" >&2; }
+debug_log() { [ "${DEBUG_DEVCONTAINER:-false}" = "true" ] && echo "[DEBUG] $*" >&2 || true; }
 info_log()  { echo "[INFO] $*" >&2; }
 warn_log()  { echo "[WARN] $*" >&2; }
 error_log() { echo "[ERROR] $*" >&2; }
@@ -21,6 +21,13 @@ info_log "Starting firewall configuration..."
 # Extract Docker DNS info BEFORE any flushing
 debug_log "Extracting Docker DNS rules..."
 DOCKER_DNS_RULES=$(iptables-save -t nat | grep "127\.0\.0\.11" || true)
+
+# Reset default policies to ACCEPT before flushing (a previous failed run may
+# have left DROP policies in place, which would block DNS/curl during setup)
+debug_log "Resetting default policies to ACCEPT..."
+iptables -P INPUT ACCEPT
+iptables -P FORWARD ACCEPT
+iptables -P OUTPUT ACCEPT
 
 # Flush existing rules and delete existing ipsets
 debug_log "Flushing existing iptables rules..."
@@ -87,7 +94,7 @@ while read -r cidr; do
     fi
     ipset add github-api "$cidr"
     GH_API_COUNT=$((GH_API_COUNT + 1))
-done < <(echo "$gh_ranges" | jq -r '.api[]')
+done < <(echo "$gh_ranges" | jq -r '.api[] | select(contains(":") | not)')
 iptables -A OUTPUT -m set --match-set github-api dst -p tcp --dport 443 -j ACCEPT
 info_log "Added $GH_API_COUNT GitHub API CIDR ranges (port 443)"
 
@@ -102,7 +109,7 @@ while read -r cidr; do
     fi
     ipset add github-git "$cidr"
     GH_GIT_COUNT=$((GH_GIT_COUNT + 1))
-done < <(echo "$gh_ranges" | jq -r '.git[]')
+done < <(echo "$gh_ranges" | jq -r '.git[] | select(contains(":") | not)')
 iptables -A OUTPUT -m set --match-set github-git dst -p tcp --dport 22 -j ACCEPT
 info_log "Added $GH_GIT_COUNT GitHub git CIDR ranges (port 22)"
 
@@ -122,7 +129,7 @@ ipset create allowed-domains hash:net
 info_log "Resolving and allowlisting domains..."
 for domain in ALLOWED_DOMAINS_LIST; do
     debug_log "Resolving $domain..."
-    ips=$(dig +noall +answer A "$domain" | awk '$4 == "A" {print $5}')
+    ips=$(dig +noall +answer +time=3 +tries=1 A "$domain" 2>/dev/null | awk '$4 == "A" {print $5}' || true)
     if [ -z "$ips" ]; then
         debug_log "WARNING: Failed to resolve $domain (may not be critical)"
         continue

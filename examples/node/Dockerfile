@@ -1,4 +1,4 @@
-FROM node:20
+FROM node:24
 
 ARG TZ
 ENV TZ="$TZ"
@@ -111,7 +111,8 @@ RUN sh -c "$(wget -O- https://github.com/deluan/zsh-in-docker/releases/download/
   -x
 
 # Install Claude Code
-RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
+# --omit=optional skips platform-specific sharp binaries (npm 10 hangs fetching these)
+RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} --omit=optional
 
 # Create Claude config directory (settings.json will be copied by postStartCommand)
 RUN mkdir -p /home/containeruser/.claude
