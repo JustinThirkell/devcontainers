@@ -1,7 +1,31 @@
 {
   "permissions": {
     "allow": [
-      "Read(//Users/justin/dev/oss/anthropics/claude-code/.devcontainer/**)"
+      "Read(//Users/justin/dev/oss/anthropics/claude-code/.devcontainer/**)",
+      "Bash(docker *)",
+      "Bash(dig *)"
+    ],
+    "additionalDirectories": [
+      "/Users/justin/.dotfiles/.devcontainer"
     ]
+  },
+  "sandbox": {
+    "permissions": {
+      "network": {
+        "allowedHosts": []
+      },
+      "disk": {
+        "read": {
+          "allow": [
+            "~/.docker"
+          ]
+        },
+        "write": {
+          "allow": [
+            "~/.docker/run/docker.sock"
+          ]
+        }
+      }
+    }
   }
 }
