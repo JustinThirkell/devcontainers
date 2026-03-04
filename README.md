@@ -231,17 +231,7 @@ EOF
 chmod 600 /path/to/repo/.devcontainer/config.local
 ```
 
-### 3. (Optional) Disable SSH agent forwarding
-
-To prevent the AI agent from accessing your host SSH keyring, set in your host `~/.zshrc`:
-
-```bash
-export DEVCONTAINER_USE_GITHUB_DEPLOY_KEY=true
-```
-
-This overrides `SSH_AUTH_SOCK` inside the container, forcing all SSH operations through the deploy key.
-
-### 4. Open in VS Code -> "Reopen in Container"
+### 3. Open in VS Code -> "Reopen in Container"
 
 ---
 
@@ -361,9 +351,7 @@ Profile scripts are committed to the repo — visible, reviewable, no secrets.
 
 By default (`PROFILE=default`), SSH agent forwarding from the host is active — no setup required, GitHub access just works.
 
-To use a repo-scoped deploy key instead, use a profile that calls `configure-git-ssh.sh` and provide `OP_SERVICE_ACCOUNT_TOKEN` in `config.local`. This works with any `CLAUDE_AUTH_MODE` setting.
-
-To additionally prevent the AI agent from accessing your host SSH keyring, set `DEVCONTAINER_USE_GITHUB_DEPLOY_KEY=true` in your host `~/.zshrc`.
+To use a repo-scoped deploy key instead, use a profile that calls `configure-git-ssh.sh` and provide `OP_SERVICE_ACCOUNT_TOKEN` in `config.local`. This works with any `CLAUDE_AUTH_MODE` setting. The script automatically disables host SSH agent forwarding, so the agent can only use the deploy key.
 
 ### New Engineer Onboarding — Browser Login
 
@@ -402,8 +390,6 @@ PROFILE=yourname
 OP_SERVICE_ACCOUNT_TOKEN=ops_your_token_here
 EOF
 chmod 600 .devcontainer/config.local
-
-# 4. Set DEVCONTAINER_USE_GITHUB_DEPLOY_KEY=true in ~/.zshrc (optional, for SSH isolation)
 ```
 
 ---
