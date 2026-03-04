@@ -247,11 +247,11 @@ main() {
   info_log "Next steps:"
   if [ -n "$EXAMPLE_NAME" ]; then
     info_log "  1. Customize the Dockerfile for your repo's specific needs"
-    info_log "  2. Create .devcontainer/gitconfig.personal with your git identity"
+    info_log "  2. Add GIT_USER_NAME and GIT_USER_EMAIL to .devcontainer/config.local"
   else
     info_log "  1. Create .devcontainer/Dockerfile (use examples/ as reference)"
     info_log "  2. Create .devcontainer/devcontainer.json (use examples/ as reference)"
-    info_log "  3. Create .devcontainer/gitconfig.personal with your git identity"
+    info_log "  3. Add GIT_USER_NAME and GIT_USER_EMAIL to .devcontainer/config.local"
   fi
   info_log "  5. Open repository in VSCode and 'Reopen in Container'"
   info_log ""

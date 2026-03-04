@@ -26,6 +26,8 @@ The devcontainer is configured through three independent axes. These compose fre
 
 **Browser login + host SSH (simplest)**
 ```
+GIT_USER_NAME=Claude (for Your Name)
+GIT_USER_EMAIL=you+claude@example.com
 CLAUDE_AUTH_MODE=browser
 PROFILE=default
 ```
@@ -33,6 +35,8 @@ No 1Password needed. Claude prompts for browser login. Git uses your host SSH ag
 
 **Browser login + deploy key (Teams + SSH isolation)**
 ```
+GIT_USER_NAME=Claude (for Your Name)
+GIT_USER_EMAIL=you+claude@example.com
 CLAUDE_AUTH_MODE=browser
 PROFILE=yourname
 OP_SERVICE_ACCOUNT_TOKEN=ops_...
@@ -41,6 +45,8 @@ Claude prompts for browser login (use your Teams/Enterprise account). Git uses a
 
 **API key + deploy key (full isolation)**
 ```
+GIT_USER_NAME=Claude (for Your Name)
+GIT_USER_EMAIL=you+claude@example.com
 CLAUDE_AUTH_MODE=api-key
 PROFILE=yourname
 OP_SERVICE_ACCOUNT_TOKEN=ops_...
@@ -80,17 +86,19 @@ devcontainers/
 │   ├── scripts/
 │   │   ├── common.sh               # Logging utilities, config resolution
 │   │   ├── setup-environment.sh    # Orchestrator for postStartCommand
-│   │   ├── configure-git-user.sh   # Set git identity from gitconfig.personal
+│   │   ├── configure-git-user.sh   # Set git identity from config.local
 │   │   ├── configure-git-ssh.sh    # Retrieve deploy key from 1Password, configure SSH
 │   │   ├── configure-claude.sh     # Configure Claude settings (auth-mode-aware)
+│   │   ├── post-create-command.sh  # Lifecycle: runs once after container creation
+│   │   ├── post-attach-command.sh  # Lifecycle: runs on every attach (configures git user)
 │   │   ├── install-dotfiles.sh     # [stub] Dotfiles installation
 │   │   ├── github-ssh-key-retriever.sh
 │   │   ├── claude-api-key-retriever.sh
 │   │   └── op-service-account-token-retriever.sh
 │   ├── settings/
 │   │   ├── claude-settings.json    # Claude Code settings for autonomous operation
-│   │   ├── gitconfig               # Shared git config (includes gitconfig.personal via [include])
-│   │   └── .gitignore              # Gitignores config.local, gitconfig.personal
+│   │   ├── gitconfig               # Shared git config (pull, delta, aliases)
+│   │   └── .gitignore              # Gitignores config.local
 │   ├── firewall/
 │   │   ├── init-firewall-base.sh   # Base iptables rules
 │   │   └── allowed-domains.txt     # Common allowed domains (1Password, Anthropic)
@@ -136,22 +144,14 @@ Required when using deploy keys (via profile) or `CLAUDE_AUTH_MODE=api-key`.
 
 ```bash
 cat > /path/to/repo/.devcontainer/config.local << 'EOF'
+GIT_USER_NAME=Claude (for Your Name)
+GIT_USER_EMAIL=you+claude@example.com
 CLAUDE_AUTH_MODE=browser
 PROFILE=default
 EOF
 ```
 
-### 3. Create `gitconfig.personal` (gitignored)
-
-```bash
-cat > /path/to/repo/.devcontainer/gitconfig.personal << 'EOF'
-[user]
-    name = Claude
-    email = you+claude@example.com
-EOF
-```
-
-### 4. Open in VS Code -> "Reopen in Container"
+### 3. Open in VS Code -> "Reopen in Container"
 
 Claude Code will prompt you to log in via browser on first use. Your login persists across container restarts (stored in a Docker volume).
 
@@ -187,6 +187,8 @@ Edit `yourname.sh` to call `configure-git-ssh.sh` (see `justin.sh` for an exampl
 
 ```bash
 cat > /path/to/repo/.devcontainer/config.local << 'EOF'
+GIT_USER_NAME=Claude (for Your Name)
+GIT_USER_EMAIL=you+claude@example.com
 CLAUDE_AUTH_MODE=browser
 PROFILE=yourname
 OP_SERVICE_ACCOUNT_TOKEN=ops_your_token_here
@@ -194,9 +196,7 @@ EOF
 chmod 600 /path/to/repo/.devcontainer/config.local
 ```
 
-### 5. Create `gitconfig.personal` and open in container
-
-Same as browser login quick start steps 3-4.
+### 5. Open in VS Code -> "Reopen in Container"
 
 ---
 
@@ -222,6 +222,8 @@ Retrieve your service account token from 1Password and create:
 
 ```bash
 cat > /path/to/repo/.devcontainer/config.local << 'EOF'
+GIT_USER_NAME=Claude (for Your Name)
+GIT_USER_EMAIL=you+claude@example.com
 CLAUDE_AUTH_MODE=api-key
 PROFILE=yourname
 OP_SERVICE_ACCOUNT_TOKEN=ops_your_token_here
@@ -229,17 +231,7 @@ EOF
 chmod 600 /path/to/repo/.devcontainer/config.local
 ```
 
-### 3. Create `gitconfig.personal` (gitignored)
-
-```bash
-cat > /path/to/repo/.devcontainer/gitconfig.personal << 'EOF'
-[user]
-    name = Claude
-    email = you+claude@example.com
-EOF
-```
-
-### 4. (Optional) Disable SSH agent forwarding
+### 3. (Optional) Disable SSH agent forwarding
 
 To prevent the AI agent from accessing your host SSH keyring, set in your host `~/.zshrc`:
 
@@ -249,7 +241,7 @@ export DEVCONTAINER_USE_GITHUB_DEPLOY_KEY=true
 
 This overrides `SSH_AUTH_SOCK` inside the container, forcing all SSH operations through the deploy key.
 
-### 5. Open in VS Code -> "Reopen in Container"
+### 4. Open in VS Code -> "Reopen in Container"
 
 ---
 
@@ -262,10 +254,9 @@ This overrides `SSH_AUTH_SOCK` inside the container, forcing all SSH operations 
 ├── docker-compose.yml            # Optional — only for multi-service setups
 ├── init-firewall.sh              # Generated: base + common domains + stack-specific domains
 ├── claude-settings.json          # Controls how Claude Code operates in the devcontainer
-├── gitconfig                     # Shared git config, references gitconfig.personal
+├── gitconfig                     # Shared git config (pull, delta, aliases)
 ├── README.md                     # Configuration reference for developers
-├── config.local                  # Created manually — auth mode, profile, optional OP token (gitignored)
-├── gitconfig.personal            # Created manually — your git identity (gitignored)
+├── config.local                  # Created manually — git identity, auth mode, profile, optional OP token (gitignored)
 ├── profiles/                     # Per-user setup hooks
 │   ├── default.sh
 │   └── yourname.sh
@@ -275,6 +266,8 @@ This overrides `SSH_AUTH_SOCK` inside the container, forcing all SSH operations 
     ├── configure-git-user.sh
     ├── configure-git-ssh.sh
     ├── configure-claude.sh
+    ├── post-create-command.sh
+    ├── post-attach-command.sh
     ├── github-ssh-key-retriever.sh
     ├── claude-api-key-retriever.sh
     └── op-service-account-token-retriever.sh
@@ -287,6 +280,10 @@ This overrides `SSH_AUTH_SOCK` inside the container, forcing all SSH operations 
 This is the per-user configuration file. It's gitignored and stays local to your machine.
 
 ```bash
+# Required — git identity for commits made by the AI agent
+GIT_USER_NAME=Claude (for Your Name)
+GIT_USER_EMAIL=you+claude@example.com
+
 # How Claude Code authenticates: "browser" or "api-key"
 CLAUDE_AUTH_MODE=browser
 
@@ -299,6 +296,8 @@ PROFILE=default
 
 | Key | Values | Description |
 |-----|--------|-------------|
+| `GIT_USER_NAME` | free text | Git commit author name. Required. |
+| `GIT_USER_EMAIL` | email address | Git commit author email. Required. |
 | `CLAUDE_AUTH_MODE` | `browser`, `api-key` | How Claude Code authenticates. `browser`: interactive OAuth login (Claude Pro/Max/Teams/Enterprise). `api-key`: key retrieved from 1Password. Default: `browser`. |
 | `PROFILE` | `default`, `yourname` | Which profile script to run at container start (`profiles/{PROFILE}.sh`). Controls personal setup: SSH method, dotfiles, etc. Default: `default`. |
 | `OP_SERVICE_ACCOUNT_TOKEN` | `ops_...` | 1Password service account token. Required when your configuration uses 1Password (deploy keys via profile, or `CLAUDE_AUTH_MODE=api-key`). |
@@ -309,20 +308,21 @@ If `config.local` is missing, defaults to `CLAUDE_AUTH_MODE=browser` and `PROFIL
 
 ## Container Startup
 
-When you open the repo in VS Code and "Reopen in Container", `postStartCommand` runs:
+When you open the repo in VS Code and "Reopen in Container", three lifecycle hooks run:
 
-```bash
-sudo /usr/local/bin/init-firewall.sh > /tmp/firewall-setup.log 2>&1 && \
-/workspace/.devcontainer/scripts/setup-environment.sh
-```
+**`postCreateCommand`** — runs once after the container is first created:
+- `scripts/post-create-command.sh` — currently just logs success
 
-`setup-environment.sh` reads `config.local` and runs in sequence:
+**`postStartCommand`** — runs on every container start:
+- `scripts/post-start-command.sh` — runs firewall setup and `setup-environment.sh`
+- `setup-environment.sh` reads `config.local` and runs in sequence:
+  1. **`configure-claude.sh`** — copies `claude-settings.json` to `~/.claude/settings.json`
+     - `CLAUDE_AUTH_MODE=browser`: strips `apiKeyHelper` (Claude prompts for browser login)
+     - `CLAUDE_AUTH_MODE=api-key`: keeps `apiKeyHelper` (1Password retrieves API key)
+  2. **Profile script** — `profiles/${PROFILE}.sh` (defaults to `default.sh`)
 
-1. **`configure-git-user.sh`** — validates `gitconfig.personal`, writes `~/.gitconfig`
-2. **`configure-claude.sh`** — copies `claude-settings.json` to `~/.claude/settings.json`
-   - `CLAUDE_AUTH_MODE=browser`: strips `apiKeyHelper` (Claude prompts for browser login)
-   - `CLAUDE_AUTH_MODE=api-key`: keeps `apiKeyHelper` (1Password retrieves API key)
-3. **Profile script** — `profiles/${PROFILE}.sh` (defaults to `default.sh`)
+**`postAttachCommand`** — runs on every VS Code attach (including reconnects):
+- `scripts/post-attach-command.sh` — runs `configure-git-user.sh` to set git identity from `config.local`
 
 ### Debug Logging
 
@@ -333,24 +333,23 @@ Add to your `devcontainer.json` under `containerEnv`:
 
 ```json
 "containerEnv": {
-  "DEBUG_DEVCONTAINER": "true"
+  "DEVCONTAINER_DEBUG": "true"
 }
 ```
 
 **Option 2 — one-off when running a script**
 
 ```bash
-DEBUG_DEVCONTAINER=true /workspace/.devcontainer/scripts/configure-claude.sh
+DEVCONTAINER_DEBUG=true /workspace/.devcontainer/scripts/configure-claude.sh
 ```
 
 ---
 
 ## Personal vs Shared Setup
 
-`.devcontainer/` is committed to the repo. Everyone on the team gets the same infrastructure. Personal configuration lives in two gitignored files:
+`.devcontainer/` is committed to the repo. Everyone on the team gets the same infrastructure. Personal configuration lives in one gitignored file:
 
-- **`config.local`** — auth mode, profile, optional 1Password token
-- **`gitconfig.personal`** — git name and email
+- **`config.local`** — git identity, auth mode, profile, optional 1Password token
 
 ### The Profile Pattern
 
@@ -371,18 +370,13 @@ To additionally prevent the AI agent from accessing your host SSH keyring, set `
 ```bash
 # 1. Create config.local
 cat > .devcontainer/config.local << 'EOF'
+GIT_USER_NAME=Claude (for Your Name)
+GIT_USER_EMAIL=you+claude@example.com
 CLAUDE_AUTH_MODE=browser
 PROFILE=default
 EOF
 
-# 2. Create gitconfig.personal
-cat > .devcontainer/gitconfig.personal << 'EOF'
-[user]
-    name = Claude
-    email = you+claude@example.com
-EOF
-
-# 3. Open in VS Code -> "Reopen in Container"
+# 2. Open in VS Code -> "Reopen in Container"
 # 4. Run `claude` and log in via browser
 ```
 
@@ -401,20 +395,15 @@ cp .devcontainer/profiles/default.sh .devcontainer/profiles/yourname.sh
 
 # 3. Create config.local with your OP token
 cat > .devcontainer/config.local << 'EOF'
+GIT_USER_NAME=Claude (for Your Name)
+GIT_USER_EMAIL=you+claude@example.com
 CLAUDE_AUTH_MODE=api-key
 PROFILE=yourname
 OP_SERVICE_ACCOUNT_TOKEN=ops_your_token_here
 EOF
 chmod 600 .devcontainer/config.local
 
-# 4. Create gitconfig.personal
-cat > .devcontainer/gitconfig.personal << 'EOF'
-[user]
-    name = Claude
-    email = you+claude@example.com
-EOF
-
-# 5. Set DEVCONTAINER_USE_GITHUB_DEPLOY_KEY=true in ~/.zshrc (optional, for SSH isolation)
+# 4. Set DEVCONTAINER_USE_GITHUB_DEPLOY_KEY=true in ~/.zshrc (optional, for SSH isolation)
 ```
 
 ---
@@ -520,7 +509,7 @@ docker exec <container_id> cat /tmp/firewall-setup.log
 
 If the log only shows "Starting firewall configuration..." and nothing else, re-run with debug logging to see the exact failure:
 ```bash
-docker exec -u root -e DEBUG_DEVCONTAINER=true <container_id> /usr/local/bin/init-firewall.sh
+docker exec -u root -e DEVCONTAINER_DEBUG=true <container_id> /usr/local/bin/init-firewall.sh
 ```
 
 If a previous failed run left the firewall in a locked-down state, the script resets policies to ACCEPT at the start to recover automatically.
@@ -528,17 +517,17 @@ If a previous failed run left the firewall in a locked-down state, the script re
 ### SSH authentication fails inside container
 
 ```bash
-# Test connection (replace repo-name)
-ssh -T git@github.com-repo-name
+# Test connection
+ssh -T git@github.com
 
 # If fails, check:
-ls -la ~/.ssh/id_ed25519_repo-name     # key exists
-cat ~/.ssh/config                       # host alias configured
+ls -la ~/.ssh/id_ed25519_*             # key exists
+cat ~/.ssh/config                       # github.com configured with deploy key
 ```
 
 Re-run `configure-git-ssh.sh` with debug logging:
 ```bash
-DEBUG_DEVCONTAINER=true /workspace/.devcontainer/scripts/configure-git-ssh.sh
+DEVCONTAINER_DEBUG=true /workspace/.devcontainer/scripts/configure-git-ssh.sh
 ```
 
 ### Claude API key not found (`CLAUDE_AUTH_MODE=api-key`)
@@ -549,19 +538,18 @@ Verify the 1Password item title matches: `Claude API Key {repo-name} {YYYYMMDD}`
 
 If the firewall blocks Claude's auth flow, check that `claude.ai` and `auth.anthropic.com` are in your `init-firewall.sh` domain list. Regenerate the firewall script if needed.
 
-### gitconfig.personal missing or incomplete
+### Git identity missing
 
-`configure-git-user.sh` prints a clear error with the required format. Create the file:
+`configure-git-user.sh` prints a clear error if `GIT_USER_NAME` or `GIT_USER_EMAIL` are missing from `config.local`. Add them:
 
-```ini
-[user]
-    name = Claude (for Justin Thirkell)
-    email = justin+claude@carepatron.com
+```bash
+GIT_USER_NAME=Claude (for Your Name)
+GIT_USER_EMAIL=you+claude@example.com
 ```
 
 ### config.local missing
 
-If `config.local` is missing, the container defaults to `CLAUDE_AUTH_MODE=browser` with the default profile. Create it if you need API key auth or a custom profile.
+If `config.local` is missing, the container defaults to `CLAUDE_AUTH_MODE=browser` with the default profile, but git identity will not be configured. Always create `config.local` with at least `GIT_USER_NAME` and `GIT_USER_EMAIL`.
 
 ---
 

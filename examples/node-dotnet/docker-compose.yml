@@ -12,7 +12,7 @@ services:
     volumes:
       - ..:/workspace:delegated
       - claude-code-bashhistory:/commandhistory
-      - claude-code-config:/home/containeruser/.claude
+      - claude-code-config:/home/devcontainer/.claude
     cap_add:
       - NET_ADMIN
       - NET_RAW

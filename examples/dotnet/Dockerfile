@@ -36,41 +36,35 @@ RUN curl -sS https://downloads.1password.com/linux/keys/1password.asc | \
   apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user (dotnet sdk images use root by default)
-ARG USERNAME=containeruser
+ARG USERNAME=devcontainer
 RUN useradd -m -s /bin/zsh -u 1001 $USERNAME && \
-  echo "$USERNAME ALL=(root) NOPASSWD: /usr/local/bin/init-firewall.sh" > /etc/sudoers.d/containeruser-firewall && \
-  chmod 0440 /etc/sudoers.d/containeruser-firewall
+  echo "$USERNAME ALL=(root) NOPASSWD: /usr/local/bin/init-firewall.sh" > /etc/sudoers.d/devcontainer-firewall && \
+  chmod 0440 /etc/sudoers.d/devcontainer-firewall
 
 # Persist bash history
 RUN mkdir /commandhistory && \
   touch /commandhistory/.bash_history && \
   chown -R $USERNAME /commandhistory
 
-ENV DEVCONTAINER=true
-ENV SHELL=/bin/zsh
-ENV EDITOR=nano
-ENV VISUAL=nano
-
 # Create workspace and config directories
 RUN mkdir -p /workspace /home/$USERNAME/.claude && \
   chown -R $USERNAME:$USERNAME /workspace /home/$USERNAME/.claude
-
 WORKDIR /workspace
 
 USER $USERNAME
+ENV DEVCONTAINER=true \
+  PATH="/home/devcontainer/.local/bin:$PATH" \
+  SHELL=/bin/zsh \
+  EDITOR="code --wait" \
+  VISUAL="code --wait"
 
 # Install Claude Code (native installer, replaces deprecated npm method)
 RUN curl -fsSL https://claude.ai/install.sh | bash -s ${CLAUDE_CODE_VERSION}
-ENV PATH="/home/$USERNAME/.local/bin:$PATH"
 
-# Skip the bypass-permissions confirmation prompt (safe inside sandboxed container)
-RUN echo 'alias claude="claude --dangerously-skip-permissions"' >> /home/containeruser/.zshrc
-
-# Create Claude config directory (settings.json will be copied by postStartCommand)
-RUN mkdir -p /home/$USERNAME/.claude
+RUN echo 'alias claude="claude --dangerously-skip-permissions"' >> /home/devcontainer/.zshrc
 
 # Copy and set up firewall script
 COPY init-firewall.sh /usr/local/bin/
 USER root
 RUN chmod +x /usr/local/bin/init-firewall.sh
-USER $USERNAME
+USER devcontainer

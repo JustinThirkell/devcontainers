@@ -20,23 +20,23 @@
       }
     }
   },
-  "remoteUser": "containeruser",
+  "remoteUser": "devcontainer",
   "mounts": [
     "source=claude-code-bashhistory-${devcontainerId},target=/commandhistory,type=volume",
-    "source=claude-code-config-${devcontainerId},target=/home/containeruser/.claude,type=volume"
+    "source=claude-code-config-${devcontainerId},target=/home/devcontainer/.claude,type=volume"
   ],
   "containerEnv": {
-    "CLAUDE_CONFIG_DIR": "/home/containeruser/.claude",
+    "CLAUDE_CONFIG_DIR": "/home/devcontainer/.claude",
     "DEVCONTAINER_USE_GITHUB_DEPLOY_KEY": "${localEnv:DEVCONTAINER_USE_GITHUB_DEPLOY_KEY:}",
-    "DEBUG_DEVCONTAINER": "true"
+    "DEVCONTAINER_DEBUG": "true"
   },
-
   "remoteEnv": {
     "SSH_AUTH_SOCK": "${localEnv:DEVCONTAINER_USE_GITHUB_DEPLOY_KEY:${localEnv:SSH_AUTH_SOCK}}"
   },
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
   "workspaceFolder": "/workspace",
-  "postCreateCommand": "echo 'Container created successfully'",
+  "postCreateCommand": "/workspace/.devcontainer/scripts/post-create-command.sh",
   "postStartCommand": "/workspace/.devcontainer/scripts/post-start-command.sh",
+  "postAttachCommand": "/workspace/.devcontainer/scripts/post-attach-command.sh",
   "waitFor": "postStartCommand"
 }
