@@ -51,6 +51,47 @@ get_github_owner_repo() {
 }
 
 # ============================================================================
+# Argument Parsing
+# ============================================================================
+
+DOTFILES_REPO=""
+
+while [[ $# -gt 0 ]]; do
+  case $1 in
+  --dotfiles-repo)
+    if [ -z "${2:-}" ]; then
+      error_log "--dotfiles-repo requires an OWNER/REPO argument"
+      exit 1
+    fi
+    DOTFILES_REPO="$2"
+    shift 2
+    ;;
+  -d | --debug)
+    DEBUG=true
+    export DEBUG=true
+    shift
+    ;;
+  -h | --help)
+    cat <<EOF
+Usage: $0 [--dotfiles-repo OWNER/REPO] [-d|--debug]
+
+Creates a GitHub deploy key via 1Password and uploads it to the repository.
+
+Options:
+  --dotfiles-repo OWNER/REPO   Also add the deploy key to a dotfiles repo
+  -d, --debug                  Enable debug logging
+  -h, --help                   Show this help message
+EOF
+    exit 0
+    ;;
+  *)
+    error_log "Unknown argument: $1"
+    exit 1
+    ;;
+  esac
+done
+
+# ============================================================================
 # Main Script
 # ============================================================================
 
@@ -188,7 +229,21 @@ if ! gh api "repos/$GITHUB_REPO/keys" \
   exit 1
 fi
 
-info_log "✓ Uploaded deploy key to GitHub"
-info_log "✓ SSH key setup complete in 1Password: $ITEM_TITLE"
+info_log "✓ Uploaded deploy key to GitHub: $GITHUB_REPO"
 
+# Upload to dotfiles repo if specified
+if [ -n "$DOTFILES_REPO" ]; then
+  info_log "Uploading deploy key to dotfiles repo: $DOTFILES_REPO"
+  if ! gh api "repos/$DOTFILES_REPO/keys" \
+    --method POST \
+    -f title="Devcontainer ${KEY_NAME}" \
+    -f key="$PUBLIC_KEY" \
+    -f read_only="true" >/dev/null 2>&1; then
+    error_log "Failed to upload deploy key to dotfiles repo: $DOTFILES_REPO"
+    exit 1
+  fi
+  info_log "✓ Uploaded deploy key to dotfiles repo: $DOTFILES_REPO (read-only)"
+fi
+
+info_log "✓ SSH key setup complete in 1Password: $ITEM_TITLE"
 info_log "GitHub deploy key setup complete!"

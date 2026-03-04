@@ -32,14 +32,14 @@ fi
 # Print usage information
 usage() {
   cat <<EOF
-Usage: $0 <target-repo-directory> [example-name]
+Usage: $0 [options] <target-repo-directory> [example-name]
 
 Automates the complete DevContainer setup process for a repository.
 
 Steps:
   1. Create 1Password vault
   2. Create 1Password service account
-  3. Create GitHub deploy key
+  3. Create GitHub deploy key (optionally also for a dotfiles repo)
   4. Create Claude API key (interactive)
   5. Copy DevContainer shared infrastructure (and optionally example files)
 
@@ -51,15 +51,16 @@ Example names: minimal, node, dotnet, node-dotnet, python
 If no example name given, only shared infrastructure is copied.
 
 Options:
-  -h, --help              Show this help message
-  -d, --debug             Enable debug logging
+  --dotfiles-repo OWNER/REPO  Also add the deploy key to a dotfiles repo (read-only)
+  -h, --help                  Show this help message
+  -d, --debug                 Enable debug logging
 
 Environment Variables:
   DEBUG                   Enable debug logging (same as -d)
 
 Examples:
   $0 ~/dev/my-repo node
-  $0 ~/dev/cp/CarePatron-App node-dotnet
+  $0 --dotfiles-repo user/dotfiles ~/dev/my-repo node
   $0 ~/dev/my-unusual-stack
 
 EOF
@@ -73,6 +74,7 @@ main() {
   # Parse arguments
   local TARGET_REPO_DIR=""
   local EXAMPLE_NAME=""
+  local DOTFILES_REPO=""
   while [[ $# -gt 0 ]]; do
     case $1 in
     -h | --help)
@@ -83,6 +85,14 @@ main() {
       DEBUG=true
       export DEBUG=true
       shift
+      ;;
+    --dotfiles-repo)
+      if [ -z "${2:-}" ]; then
+        error_log "--dotfiles-repo requires an OWNER/REPO argument"
+        exit 1
+      fi
+      DOTFILES_REPO="$2"
+      shift 2
       ;;
     *)
       if [ -z "$TARGET_REPO_DIR" ]; then
@@ -183,7 +193,11 @@ main() {
   info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
   cd "$TARGET_REPO_DIR"
-  if ! "$SCRIPT_DIR/github-deploy-key.sh"; then
+  local DEPLOY_KEY_ARGS=()
+  if [ -n "$DOTFILES_REPO" ]; then
+    DEPLOY_KEY_ARGS+=(--dotfiles-repo "$DOTFILES_REPO")
+  fi
+  if ! "$SCRIPT_DIR/github-deploy-key.sh" "${DEPLOY_KEY_ARGS[@]+"${DEPLOY_KEY_ARGS[@]}"}"; then
     error_log "Failed to create GitHub deploy key"
     exit 1
   fi
