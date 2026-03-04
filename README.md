@@ -8,7 +8,7 @@ Shared infrastructure for sandboxing autonomous AI agents (Claude Code, Cursor) 
 
 A composable set of scripts and configurations that you copy into any repository to give it a secure, AI-ready devcontainer. The value is in the shared infrastructure — network firewall, Claude Code configuration, git identity management, and optional 1Password integration — not in prescribing what base image or runtime your repo uses.
 
-Each repository controls its own `Dockerfile`. This repo provides the security plumbing and reference examples as starting points.
+Each repository controls its own `Dockerfile`. This repo provides the security plumbing and reference examples as starting points. Claude Code is installed via the [native installer](https://docs.anthropic.com/en/docs/claude-code/setup) — Node.js is not required unless your project needs it.
 
 ---
 
@@ -81,7 +81,7 @@ devcontainers/
 └── examples/                        # Reference Dockerfiles — starting points only
     ├── README.md
     ├── minimal/                     # debian:bookworm-slim
-    ├── node/                        # node:20
+    ├── node/                        # node:24
     ├── dotnet/                      # mcr.microsoft.com/dotnet/sdk:10.0
     ├── node-dotnet/                 # dotnet/sdk:10.0 + Node + Docker Compose
     └── python/                      # python:3.11-slim
@@ -94,7 +94,7 @@ devcontainers/
 ### Both Modes
 
 - **Docker** — running: `docker --version`
-- **VS Code** with Dev Containers extension
+- **VS Code** or **Cursor** with Dev Containers extension
 
 ### Locked-Down Mode Only
 
@@ -399,7 +399,7 @@ The resulting script is self-contained — it doesn't reference this repo at run
 
 ### GitHub Access
 
-GitHub is handled via `api.github.com/meta` CIDRs (more reliable than DNS for GitHub's CDN), with two purpose-specific ipsets:
+GitHub is handled via `api.github.com/meta` CIDRs (more reliable than DNS for GitHub's CDN), with two purpose-specific ipsets. IPv6 ranges are filtered out (only IPv4 is used):
 
 | ipset | Ranges | Port | Purpose |
 |-------|--------|------|---------|
@@ -444,12 +444,21 @@ Verify `op account list` shows your authenticated account. Check you have permis
 
 ### Container doesn't start — firewall setup failed
 
-Check the firewall log:
+Check the firewall log inside the container:
 ```bash
-cat /tmp/firewall-setup.log
+# Find the container
+docker ps -a --filter label=devcontainer.local_folder=/path/to/repo
+
+# Check the log
+docker exec <container_id> cat /tmp/firewall-setup.log
 ```
 
-If GitHub IP fetch fails, the container likely has no network access before the firewall runs — this shouldn't happen in normal Docker networking. Check DNS: `dig api.github.com`.
+If the log only shows "Starting firewall configuration..." and nothing else, re-run with debug logging to see the exact failure:
+```bash
+docker exec -u root -e DEBUG_DEVCONTAINER=true <container_id> /usr/local/bin/init-firewall.sh
+```
+
+If a previous failed run left the firewall in a locked-down state, the script resets policies to ACCEPT at the start to recover automatically.
 
 ### SSH authentication fails inside container
 
