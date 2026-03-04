@@ -18,19 +18,19 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Source setup utilities
 if [ -f "$SCRIPT_DIR/utils.sh" ]; then
-    source "$SCRIPT_DIR/utils.sh"
+  source "$SCRIPT_DIR/utils.sh"
 else
-    echo "ERROR: Could not find utils.sh utilities" >&2
-    exit 1
+  echo "ERROR: Could not find utils.sh utilities" >&2
+  exit 1
 fi
 
 # Source common utilities
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 if [ -f "$REPO_ROOT/devcontainer/scripts/common.sh" ]; then
-    source "$REPO_ROOT/devcontainer/scripts/common.sh"
+  source "$REPO_ROOT/devcontainer/scripts/common.sh"
 else
-    error_log "Could not find common.sh utilities: $REPO_ROOT/devcontainer/scripts/common.sh"
-    exit 1
+  error_log "Could not find common.sh utilities: $REPO_ROOT/devcontainer/scripts/common.sh"
+  exit 1
 fi
 
 # ============================================================================
@@ -42,8 +42,8 @@ info_log "Starting 1Password vault setup..."
 # Get repository name
 REPO_NAME=$(get_repo_name)
 if [ -z "$REPO_NAME" ]; then
-    error_log "Failed to determine repository name"
-    exit 1
+  error_log "Failed to determine repository name"
+  exit 1
 fi
 
 info_log "Repository: $REPO_NAME"
@@ -55,10 +55,10 @@ info_log "Vault name: $VAULT_NAME"
 # Check if vault already exists
 debug_log "Checking if vault already exists..."
 if op vault get "$VAULT_NAME" >/dev/null 2>&1; then
-    info_log "✓ Vault already exists: $VAULT_NAME"
-    info_log "Skipping vault creation (idempotent)"
-    info_log "1Password vault setup complete!"
-    exit 0
+  info_log "✓ Vault already exists: $VAULT_NAME"
+  info_log "Skipping vault creation (idempotent)"
+  info_log "1Password vault setup complete!"
+  exit 0
 fi
 
 # Verify 1Password CLI is working before proceeding
@@ -75,18 +75,18 @@ debug_log "Vault creation exit code: $CREATE_EXIT"
 debug_log "Vault creation output: $VAULT_OUTPUT"
 
 if [ $CREATE_EXIT -ne 0 ]; then
-    error_log "Failed to create 1Password vault"
-    error_log "1Password CLI error output:"
-    echo "$VAULT_OUTPUT" >&2
-    exit 1
+  error_log "Failed to create 1Password vault"
+  error_log "1Password CLI error output:"
+  echo "$VAULT_OUTPUT" >&2
+  exit 1
 fi
 
 # Verify vault was created
 debug_log "Verifying vault was created..."
 if ! op vault get "$VAULT_NAME" >/dev/null 2>&1; then
-    error_log "Vault creation reported success but vault not found"
-    error_log "Vault name: $VAULT_NAME"
-    exit 1
+  error_log "Vault creation reported success but vault not found"
+  error_log "Vault name: $VAULT_NAME"
+  exit 1
 fi
 
 info_log "✓ Created vault: $VAULT_NAME"

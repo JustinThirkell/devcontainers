@@ -18,19 +18,19 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Source setup utilities
 if [ -f "$SCRIPT_DIR/utils.sh" ]; then
-    source "$SCRIPT_DIR/utils.sh"
+  source "$SCRIPT_DIR/utils.sh"
 else
-    echo "ERROR: Could not find utils.sh utilities" >&2
-    exit 1
+  echo "ERROR: Could not find utils.sh utilities" >&2
+  exit 1
 fi
 
 # Source common utilities
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 if [ -f "$REPO_ROOT/devcontainer/scripts/common.sh" ]; then
-    source "$REPO_ROOT/devcontainer/scripts/common.sh"
+  source "$REPO_ROOT/devcontainer/scripts/common.sh"
 else
-    error_log "Could not find common.sh utilities: $REPO_ROOT/devcontainer/scripts/common.sh"
-    exit 1
+  error_log "Could not find common.sh utilities: $REPO_ROOT/devcontainer/scripts/common.sh"
+  exit 1
 fi
 
 # ============================================================================
@@ -42,8 +42,8 @@ info_log "Starting 1Password service account setup..."
 # Get repository name
 REPO_NAME=$(get_repo_name)
 if [ -z "$REPO_NAME" ]; then
-    error_log "Failed to determine repository name"
-    exit 1
+  error_log "Failed to determine repository name"
+  exit 1
 fi
 
 info_log "Repository: $REPO_NAME"
@@ -69,29 +69,29 @@ debug_log "Creating service account with name: $SERVICE_ACCOUNT_NAME"
 debug_log "Running: op service-account create \"$SERVICE_ACCOUNT_NAME\" --vault \"$VAULT_AND_ACCESS\" --expires-in 90d"
 
 SERVICE_ACCOUNT_OUTPUT=$(op service-account create "$SERVICE_ACCOUNT_NAME" \
-    --vault "$VAULT_AND_ACCESS" \
-    --expires-in 90d \
-    2>&1)
+  --vault "$VAULT_AND_ACCESS" \
+  --expires-in 90d \
+  2>&1)
 CREATE_EXIT=$?
 
 debug_log "Service account creation exit code: $CREATE_EXIT"
 debug_log "Service account creation output: $SERVICE_ACCOUNT_OUTPUT"
 
 if [ $CREATE_EXIT -ne 0 ]; then
-    error_log "Failed to create 1Password service account"
-    error_log "1Password CLI error output:"
-    echo "$SERVICE_ACCOUNT_OUTPUT" >&2
-    exit 1
+  error_log "Failed to create 1Password service account"
+  error_log "1Password CLI error output:"
+  echo "$SERVICE_ACCOUNT_OUTPUT" >&2
+  exit 1
 fi
 
 # Extract service account ID and token from output
 SERVICE_ACCOUNT_ID=$(echo "$SERVICE_ACCOUNT_OUTPUT" | grep -i "Service account UUID:" | sed 's/.*Service account UUID: *//' | tr -d '\n\r ')
 
 if [ -z "$SERVICE_ACCOUNT_ID" ]; then
-    error_log "Failed to determine service account ID"
-    error_log "Service account may have been created but ID could not be retrieved"
-    error_log "Output: $SERVICE_ACCOUNT_OUTPUT"
-    exit 1
+  error_log "Failed to determine service account ID"
+  error_log "Service account may have been created but ID could not be retrieved"
+  error_log "Output: $SERVICE_ACCOUNT_OUTPUT"
+  exit 1
 fi
 
 debug_log "Service account ID: $SERVICE_ACCOUNT_ID"
@@ -103,20 +103,20 @@ SERVICE_ACCOUNT_TOKEN=$(echo "$SERVICE_ACCOUNT_OUTPUT" | sed -n '/Service accoun
 
 # Alternative extraction: look for token starting with "ops_"
 if [ -z "$SERVICE_ACCOUNT_TOKEN" ] || [[ ! "$SERVICE_ACCOUNT_TOKEN" =~ ^ops_ ]]; then
-    SERVICE_ACCOUNT_TOKEN=$(echo "$SERVICE_ACCOUNT_OUTPUT" | awk '/Service account token:/{flag=1; next} /^$/{flag=0} flag' | tr -d '\n\r ')
+  SERVICE_ACCOUNT_TOKEN=$(echo "$SERVICE_ACCOUNT_OUTPUT" | awk '/Service account token:/{flag=1; next} /^$/{flag=0} flag' | tr -d '\n\r ')
 fi
 
 # Final fallback
 if [ -z "$SERVICE_ACCOUNT_TOKEN" ] || [[ ! "$SERVICE_ACCOUNT_TOKEN" =~ ^ops_ ]]; then
-    SERVICE_ACCOUNT_TOKEN=$(echo "$SERVICE_ACCOUNT_OUTPUT" | grep -A 1 "Service account token:" | tail -n 1 | tr -d '\n\r ')
+  SERVICE_ACCOUNT_TOKEN=$(echo "$SERVICE_ACCOUNT_OUTPUT" | grep -A 1 "Service account token:" | tail -n 1 | tr -d '\n\r ')
 fi
 
 # Validate token format
 if [ -z "$SERVICE_ACCOUNT_TOKEN" ] || [[ ! "$SERVICE_ACCOUNT_TOKEN" =~ ^ops_ ]]; then
-    error_log "Failed to extract token from service account creation output"
-    error_log "Token should start with 'ops_'"
-    error_log "Output: $SERVICE_ACCOUNT_OUTPUT"
-    exit 1
+  error_log "Failed to extract token from service account creation output"
+  error_log "Token should start with 'ops_'"
+  error_log "Output: $SERVICE_ACCOUNT_OUTPUT"
+  exit 1
 fi
 
 debug_log "Service account token extracted (length: ${#SERVICE_ACCOUNT_TOKEN})"
@@ -132,7 +132,7 @@ debug_log "Item title: $TOKEN_ITEM_TITLE"
 TOKEN_JSON=$(echo "$SERVICE_ACCOUNT_TOKEN" | jq -Rs .)
 
 TEMP_TEMPLATE=$(mktemp)
-cat > "$TEMP_TEMPLATE" << EOF
+cat >"$TEMP_TEMPLATE" <<EOF
 {
   "title": "$TOKEN_ITEM_TITLE",
   "category": "API_CREDENTIAL",
@@ -179,22 +179,22 @@ EOF
 
 debug_log "Creating API Credential item with structured format..."
 OP_OUTPUT=$(op item create \
-    --vault "$PRIVATE_VAULT" \
-    --tags "devcontainer" \
-    --template "$TEMP_TEMPLATE" \
-    2>&1)
+  --vault "$PRIVATE_VAULT" \
+  --tags "devcontainer" \
+  --template "$TEMP_TEMPLATE" \
+  2>&1)
 OP_EXIT=$?
 
 rm -f "$TEMP_TEMPLATE"
 
 if [ $OP_EXIT -ne 0 ]; then
-    error_log "Failed to store service account token in 1Password"
-    error_log "1Password CLI error output:"
-    echo "$OP_OUTPUT" >&2
-    error_log "Token was created but not stored - you may need to store it manually"
-    warn_log "Service account token (save this securely):"
-    warn_log "$SERVICE_ACCOUNT_TOKEN"
-    exit 1
+  error_log "Failed to store service account token in 1Password"
+  error_log "1Password CLI error output:"
+  echo "$OP_OUTPUT" >&2
+  error_log "Token was created but not stored - you may need to store it manually"
+  warn_log "Service account token (save this securely):"
+  warn_log "$SERVICE_ACCOUNT_TOKEN"
+  exit 1
 fi
 
 info_log "✓ Stored service account token in 1Password: $TOKEN_ITEM_TITLE"

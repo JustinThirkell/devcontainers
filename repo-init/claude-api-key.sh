@@ -19,10 +19,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Source common utilities
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 if [ -f "$REPO_ROOT/devcontainer/scripts/common.sh" ]; then
-    source "$REPO_ROOT/devcontainer/scripts/common.sh"
+  source "$REPO_ROOT/devcontainer/scripts/common.sh"
 else
-    error_log "Could not find common.sh utilities: $REPO_ROOT/devcontainer/scripts/common.sh"
-    exit 1
+  error_log "Could not find common.sh utilities: $REPO_ROOT/devcontainer/scripts/common.sh"
+  exit 1
 fi
 
 # ============================================================================
@@ -34,8 +34,8 @@ info_log "Starting Claude API key setup..."
 # Get repository name
 REPO_NAME=$(get_repo_name)
 if [ -z "$REPO_NAME" ]; then
-    error_log "Failed to determine repository name"
-    exit 1
+  error_log "Failed to determine repository name"
+  exit 1
 fi
 
 info_log "Repository: $REPO_NAME"
@@ -60,33 +60,33 @@ info_log ""
 
 # Copy key name to clipboard for easy pasting
 if command -v pbcopy >/dev/null 2>&1; then
-    echo -n "$KEY_NAME" | pbcopy
-    info_log "✓ Key name '$KEY_NAME' copied to clipboard"
+  echo -n "$KEY_NAME" | pbcopy
+  info_log "✓ Key name '$KEY_NAME' copied to clipboard"
 elif command -v xclip >/dev/null 2>&1; then
-    echo -n "$KEY_NAME" | xclip -selection clipboard
-    info_log "✓ Key name '$KEY_NAME' copied to clipboard"
+  echo -n "$KEY_NAME" | xclip -selection clipboard
+  info_log "✓ Key name '$KEY_NAME' copied to clipboard"
 elif command -v xsel >/dev/null 2>&1; then
-    echo -n "$KEY_NAME" | xsel --clipboard
-    info_log "✓ Key name '$KEY_NAME' copied to clipboard"
+  echo -n "$KEY_NAME" | xsel --clipboard
+  info_log "✓ Key name '$KEY_NAME' copied to clipboard"
 else
-    debug_log "No clipboard utility found (pbcopy/xclip/xsel) - key name not copied"
+  debug_log "No clipboard utility found (pbcopy/xclip/xsel) - key name not copied"
 fi
 
 read -p "Enter the Claude API key: " API_KEY
 
 if [ -z "$API_KEY" ]; then
-    error_log "No API key provided"
-    exit 1
+  error_log "No API key provided"
+  exit 1
 fi
 
 # Validate API key format (should start with sk-ant-)
 if [[ ! "$API_KEY" =~ ^sk-ant- ]]; then
-    warn_log "API key doesn't match expected format (should start with 'sk-ant-')"
-    read -p "Continue anyway? (y/N): " confirm
-    if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
-        error_log "Aborted"
-        exit 1
-    fi
+  warn_log "API key doesn't match expected format (should start with 'sk-ant-')"
+  read -p "Continue anyway? (y/N): " confirm
+  if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
+    error_log "Aborted"
+    exit 1
+  fi
 fi
 
 info_log "✓ API key entered"
@@ -101,7 +101,7 @@ debug_log "Item title: $ITEM_TITLE"
 API_KEY_JSON=$(echo "$API_KEY" | jq -Rs .)
 
 TEMP_TEMPLATE=$(mktemp)
-cat > "$TEMP_TEMPLATE" << EOF
+cat >"$TEMP_TEMPLATE" <<EOF
 {
   "title": "$ITEM_TITLE",
   "category": "API_CREDENTIAL",
@@ -144,19 +144,19 @@ EOF
 
 debug_log "Creating API Credential item with structured format..."
 OP_OUTPUT=$(op item create \
-    --vault "$VAULT" \
-    --tags "devcontainer" \
-    --template "$TEMP_TEMPLATE" \
-    2>&1)
+  --vault "$VAULT" \
+  --tags "devcontainer" \
+  --template "$TEMP_TEMPLATE" \
+  2>&1)
 OP_EXIT=$?
 
 rm -f "$TEMP_TEMPLATE"
 
 if [ $OP_EXIT -ne 0 ]; then
-    error_log "Failed to create API Credential item in 1Password"
-    error_log "1Password CLI error output:"
-    echo "$OP_OUTPUT" >&2
-    exit 1
+  error_log "Failed to create API Credential item in 1Password"
+  error_log "1Password CLI error output:"
+  echo "$OP_OUTPUT" >&2
+  exit 1
 fi
 
 info_log "✓ Stored API key in 1Password: $ITEM_TITLE"

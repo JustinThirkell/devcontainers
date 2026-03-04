@@ -19,10 +19,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 if [ -f "$REPO_ROOT/devcontainer/scripts/common.sh" ]; then
-    source "$REPO_ROOT/devcontainer/scripts/common.sh"
+  source "$REPO_ROOT/devcontainer/scripts/common.sh"
 else
-    echo "ERROR: Could not find common.sh: $REPO_ROOT/devcontainer/scripts/common.sh" >&2
-    exit 1
+  echo "ERROR: Could not find common.sh: $REPO_ROOT/devcontainer/scripts/common.sh" >&2
+  exit 1
 fi
 
 # ============================================================================
@@ -30,7 +30,7 @@ fi
 # ============================================================================
 
 usage() {
-    cat << EOF
+  cat <<EOF
 Usage: $0 <target-repo-path> [example-name] [-yolo]
 
 Copies shared devcontainer infrastructure into a target repo.
@@ -58,25 +58,25 @@ EOF
 # ============================================================================
 
 copy_file() {
-    local src="$1"
-    local dst="$2"
+  local src="$1"
+  local dst="$2"
 
-    if [ ! -f "$src" ]; then
-        warn_log "Source file not found: $src (skipping)"
-        return
+  if [ ! -f "$src" ]; then
+    warn_log "Source file not found: $src (skipping)"
+    return
+  fi
+
+  if [ -f "$dst" ]; then
+    if [ "$YOLO_MODE" = "true" ]; then
+      warn_log "Overwriting (yolo): $dst"
+    else
+      warn_log "Backing up: $dst"
+      cp "$dst" "${dst}.backup.$(date +%Y%m%d_%H%M%S)"
     fi
+  fi
 
-    if [ -f "$dst" ]; then
-        if [ "$YOLO_MODE" = "true" ]; then
-            warn_log "Overwriting (yolo): $dst"
-        else
-            warn_log "Backing up: $dst"
-            cp "$dst" "${dst}.backup.$(date +%Y%m%d_%H%M%S)"
-        fi
-    fi
-
-    cp "$src" "$dst"
-    debug_log "Copied: $(basename "$src") → $dst"
+  cp "$src" "$dst"
+  debug_log "Copied: $(basename "$src") → $dst"
 }
 
 # ============================================================================
@@ -84,26 +84,26 @@ copy_file() {
 # ============================================================================
 
 copy_dir() {
-    local src="$1"
-    local dst="$2"
+  local src="$1"
+  local dst="$2"
 
-    if [ ! -d "$src" ]; then
-        warn_log "Source directory not found: $src (skipping)"
-        return
+  if [ ! -d "$src" ]; then
+    warn_log "Source directory not found: $src (skipping)"
+    return
+  fi
+
+  if [ -d "$dst" ]; then
+    if [ "$YOLO_MODE" = "true" ]; then
+      warn_log "Removing without backup: $dst"
+      rm -rf "$dst"
+    else
+      warn_log "Backing up: $dst"
+      mv "$dst" "${dst}.backup.$(date +%Y%m%d_%H%M%S)"
     fi
+  fi
 
-    if [ -d "$dst" ]; then
-        if [ "$YOLO_MODE" = "true" ]; then
-            warn_log "Removing without backup: $dst"
-            rm -rf "$dst"
-        else
-            warn_log "Backing up: $dst"
-            mv "$dst" "${dst}.backup.$(date +%Y%m%d_%H%M%S)"
-        fi
-    fi
-
-    cp -R "$src" "$dst"
-    debug_log "Copied directory: $src → $dst"
+  cp -R "$src" "$dst"
+  debug_log "Copied directory: $src → $dst"
 }
 
 # ============================================================================
@@ -115,53 +115,53 @@ info_log "Starting devcontainer initialization..."
 # Parse arguments
 ARGS=()
 for arg in "$@"; do
-    if [ "$arg" = "-yolo" ]; then
-        YOLO_MODE=true
-        info_log "YOLO mode enabled: will overwrite files without backup"
-    elif [ "$arg" = "-h" ] || [ "$arg" = "--help" ]; then
-        usage
-        exit 0
-    else
-        ARGS+=("$arg")
-    fi
+  if [ "$arg" = "-yolo" ]; then
+    YOLO_MODE=true
+    info_log "YOLO mode enabled: will overwrite files without backup"
+  elif [ "$arg" = "-h" ] || [ "$arg" = "--help" ]; then
+    usage
+    exit 0
+  else
+    ARGS+=("$arg")
+  fi
 done
 
 TARGET_REPO_PATH="${ARGS[0]:-}"
 EXAMPLE_NAME="${ARGS[1]:-}"
 
 if [ -z "$TARGET_REPO_PATH" ]; then
-    error_log "Target repository path is required"
-    usage
-    exit 1
+  error_log "Target repository path is required"
+  usage
+  exit 1
 fi
 
 if [ ! -d "$TARGET_REPO_PATH" ]; then
-    error_log "Target repository path does not exist: $TARGET_REPO_PATH"
-    exit 1
+  error_log "Target repository path does not exist: $TARGET_REPO_PATH"
+  exit 1
 fi
 
 TARGET_REPO_PATH=$(cd "$TARGET_REPO_PATH" && pwd)
 info_log "Target repository: $TARGET_REPO_PATH"
 if [ -n "$EXAMPLE_NAME" ]; then
-    info_log "Example: $EXAMPLE_NAME"
+  info_log "Example: $EXAMPLE_NAME"
 fi
 
 # Validate example name if provided
 if [ -n "$EXAMPLE_NAME" ]; then
-    EXAMPLE_DIR="$REPO_ROOT/examples/$EXAMPLE_NAME"
-    if [ ! -d "$EXAMPLE_DIR" ]; then
-        error_log "Example not found: $EXAMPLE_NAME"
-        error_log "Available examples: $(ls "$REPO_ROOT/examples/" | grep -v README | tr '\n' ' ')"
-        exit 1
-    fi
+  EXAMPLE_DIR="$REPO_ROOT/examples/$EXAMPLE_NAME"
+  if [ ! -d "$EXAMPLE_DIR" ]; then
+    error_log "Example not found: $EXAMPLE_NAME"
+    error_log "Available examples: $(ls "$REPO_ROOT/examples/" | grep -v README | tr '\n' ' ')"
+    exit 1
+  fi
 fi
 
 # Get repository name
 cd "$TARGET_REPO_PATH"
 REPO_NAME=$(get_repo_name)
 if [ -z "$REPO_NAME" ]; then
-    error_log "Failed to determine repository name"
-    exit 1
+  error_log "Failed to determine repository name"
+  exit 1
 fi
 info_log "Repository: $REPO_NAME"
 
@@ -211,44 +211,44 @@ COMMON_DOMAINS="$REPO_ROOT/devcontainer/firewall/allowed-domains.txt"
 FIREWALL_OUTPUT="$DEVCONTAINER_DIR/init-firewall.sh"
 
 if [ ! -f "$BASE_SCRIPT" ]; then
-    error_log "Base firewall script not found: $BASE_SCRIPT"
-    exit 1
+  error_log "Base firewall script not found: $BASE_SCRIPT"
+  exit 1
 fi
 
 # Build combined domain list
 DOMAIN_LIST=""
 if [ -f "$COMMON_DOMAINS" ]; then
-    while IFS= read -r domain || [ -n "$domain" ]; do
-        domain="${domain%%#*}"  # strip comments
-        domain="${domain//[[:space:]]/}"  # strip whitespace
-        [ -z "$domain" ] && continue
-        DOMAIN_LIST="$DOMAIN_LIST $domain"
-    done < "$COMMON_DOMAINS"
+  while IFS= read -r domain || [ -n "$domain" ]; do
+    domain="${domain%%#*}"           # strip comments
+    domain="${domain//[[:space:]]/}" # strip whitespace
+    [ -z "$domain" ] && continue
+    DOMAIN_LIST="$DOMAIN_LIST $domain"
+  done <"$COMMON_DOMAINS"
 fi
 
 if [ -n "$EXAMPLE_NAME" ] && [ -f "$REPO_ROOT/examples/$EXAMPLE_NAME/firewall-allowed-domains.txt" ]; then
-    EXAMPLE_DOMAINS="$REPO_ROOT/examples/$EXAMPLE_NAME/firewall-allowed-domains.txt"
-    while IFS= read -r domain || [ -n "$domain" ]; do
-        domain="${domain%%#*}"
-        domain="${domain//[[:space:]]/}"
-        [ -z "$domain" ] && continue
-        DOMAIN_LIST="$DOMAIN_LIST $domain"
-    done < "$EXAMPLE_DOMAINS"
-    info_log "Included example domains from: $EXAMPLE_NAME/firewall-allowed-domains.txt"
+  EXAMPLE_DOMAINS="$REPO_ROOT/examples/$EXAMPLE_NAME/firewall-allowed-domains.txt"
+  while IFS= read -r domain || [ -n "$domain" ]; do
+    domain="${domain%%#*}"
+    domain="${domain//[[:space:]]/}"
+    [ -z "$domain" ] && continue
+    DOMAIN_LIST="$DOMAIN_LIST $domain"
+  done <"$EXAMPLE_DOMAINS"
+  info_log "Included example domains from: $EXAMPLE_NAME/firewall-allowed-domains.txt"
 fi
 
-DOMAIN_LIST="${DOMAIN_LIST## }"  # trim leading space
+DOMAIN_LIST="${DOMAIN_LIST## }" # trim leading space
 
 # Substitute domain list into base script
 if [ -z "$DOMAIN_LIST" ]; then
-    DOMAIN_BASH_LIST=""
+  DOMAIN_BASH_LIST=""
 else
-    # Format: "domain1" "domain2" "domain3"
-    DOMAIN_BASH_LIST=$(echo "$DOMAIN_LIST" | tr ' ' '\n' | sed 's/^/"/' | sed 's/$/"/' | tr '\n' ' ')
+  # Format: "domain1" "domain2" "domain3"
+  DOMAIN_BASH_LIST=$(echo "$DOMAIN_LIST" | tr ' ' '\n' | sed 's/^/"/' | sed 's/$/"/' | tr '\n' ' ')
 fi
 
 # Replace ALLOWED_DOMAINS_LIST placeholder with actual domains
-sed "s|ALLOWED_DOMAINS_LIST|${DOMAIN_BASH_LIST}|g" "$BASE_SCRIPT" > "$FIREWALL_OUTPUT"
+sed "s|ALLOWED_DOMAINS_LIST|${DOMAIN_BASH_LIST}|g" "$BASE_SCRIPT" >"$FIREWALL_OUTPUT"
 chmod +x "$FIREWALL_OUTPUT"
 info_log "✓ init-firewall.sh generated (domains: ${DOMAIN_LIST:-none})"
 
@@ -257,26 +257,26 @@ info_log "✓ init-firewall.sh generated (domains: ${DOMAIN_LIST:-none})"
 # ============================================================================
 
 if [ -n "$EXAMPLE_NAME" ]; then
-    info_log "Copying files from: $EXAMPLE_NAME"
-    EXAMPLE_DIR="$REPO_ROOT/examples/$EXAMPLE_NAME"
+  info_log "Copying files from: $EXAMPLE_NAME"
+  EXAMPLE_DIR="$REPO_ROOT/examples/$EXAMPLE_NAME"
 
-    for file in Dockerfile devcontainer.json docker-compose.yml; do
-        src="$EXAMPLE_DIR/$file"
-        if [ -f "$src" ]; then
-            copy_file "$src" "$DEVCONTAINER_DIR/$file"
-        fi
-    done
-
-    # Copy .gitignore if present
-    if [ -f "$EXAMPLE_DIR/.gitignore" ]; then
-        copy_file "$EXAMPLE_DIR/.gitignore" "$DEVCONTAINER_DIR/.gitignore"
+  for file in Dockerfile devcontainer.json docker-compose.yml; do
+    src="$EXAMPLE_DIR/$file"
+    if [ -f "$src" ]; then
+      copy_file "$src" "$DEVCONTAINER_DIR/$file"
     fi
+  done
 
-    info_log "✓ Example files copied"
+  # Copy .gitignore if present
+  if [ -f "$EXAMPLE_DIR/.gitignore" ]; then
+    copy_file "$EXAMPLE_DIR/.gitignore" "$DEVCONTAINER_DIR/.gitignore"
+  fi
+
+  info_log "✓ Example files copied"
 else
-    info_log "No example specified — skipping example files"
-    info_log "Create your own Dockerfile and devcontainer.json in .devcontainer/"
-    info_log "See examples/ in the devcontainers repo for reference"
+  info_log "No example specified — skipping example files"
+  info_log "Create your own Dockerfile and devcontainer.json in .devcontainer/"
+  info_log "See examples/ in the devcontainers repo for reference"
 fi
 
 # ============================================================================
@@ -295,9 +295,9 @@ info_log "  .gitignore            — ignores config.local and gitconfig.persona
 info_log "  init-firewall.sh      — generated firewall script"
 info_log "  README.md             — configuration reference"
 if [ -n "$EXAMPLE_NAME" ]; then
-    info_log "  Dockerfile            — starting point"
-    info_log "  devcontainer.json     — starting point"
-    info_log "  docker-compose.yml    — starting point"
+  info_log "  Dockerfile            — starting point"
+  info_log "  devcontainer.json     — starting point"
+  info_log "  docker-compose.yml    — starting point"
 fi
 info_log ""
 info_log "Next steps:"

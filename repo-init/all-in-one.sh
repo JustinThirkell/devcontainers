@@ -19,10 +19,10 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 # Source common utilities (includes logging)
 if [ -f "$REPO_ROOT/devcontainer/scripts/common.sh" ]; then
-    source "$REPO_ROOT/devcontainer/scripts/common.sh"
+  source "$REPO_ROOT/devcontainer/scripts/common.sh"
 else
-    echo "ERROR: Could not find common.sh utilities: $REPO_ROOT/devcontainer/scripts/common.sh" >&2
-    exit 1
+  echo "ERROR: Could not find common.sh utilities: $REPO_ROOT/devcontainer/scripts/common.sh" >&2
+  exit 1
 fi
 
 # ============================================================================
@@ -31,7 +31,7 @@ fi
 
 # Print usage information
 usage() {
-    cat << EOF
+  cat <<EOF
 Usage: $0 <target-repo-directory> [example-name]
 
 Automates the complete DevContainer setup process for a repository.
@@ -70,193 +70,193 @@ EOF
 # ============================================================================
 
 main() {
-    # Parse arguments
-    local TARGET_REPO_DIR=""
-    local EXAMPLE_NAME=""
-    while [[ $# -gt 0 ]]; do
-        case $1 in
-            -h|--help)
-                usage
-                exit 0
-                ;;
-            -d|--debug)
-                DEBUG=true
-                export DEBUG=true
-                shift
-                ;;
-            *)
-                if [ -z "$TARGET_REPO_DIR" ]; then
-                    TARGET_REPO_DIR="$1"
-                elif [ -z "$EXAMPLE_NAME" ]; then
-                    EXAMPLE_NAME="$1"
-                else
-                    error_log "Unexpected argument: $1"
-                    usage
-                    exit 1
-                fi
-                shift
-                ;;
-        esac
-    done
-
-    # Check if target directory was provided
-    if [ -z "$TARGET_REPO_DIR" ]; then
-        error_log "Target repository directory is required"
+  # Parse arguments
+  local TARGET_REPO_DIR=""
+  local EXAMPLE_NAME=""
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    -d | --debug)
+      DEBUG=true
+      export DEBUG=true
+      shift
+      ;;
+    *)
+      if [ -z "$TARGET_REPO_DIR" ]; then
+        TARGET_REPO_DIR="$1"
+      elif [ -z "$EXAMPLE_NAME" ]; then
+        EXAMPLE_NAME="$1"
+      else
+        error_log "Unexpected argument: $1"
         usage
         exit 1
-    fi
+      fi
+      shift
+      ;;
+    esac
+  done
 
-    # Validate and resolve target directory
-    if [ ! -d "$TARGET_REPO_DIR" ]; then
-        error_log "Target repository directory does not exist: $TARGET_REPO_DIR"
-        exit 1
-    fi
+  # Check if target directory was provided
+  if [ -z "$TARGET_REPO_DIR" ]; then
+    error_log "Target repository directory is required"
+    usage
+    exit 1
+  fi
 
-    TARGET_REPO_DIR=$(cd "$TARGET_REPO_DIR" && pwd)
-    info_log "Target repository: $TARGET_REPO_DIR"
-    if [ -n "$EXAMPLE_NAME" ]; then
-        info_log "Example: $EXAMPLE_NAME"
-    fi
+  # Validate and resolve target directory
+  if [ ! -d "$TARGET_REPO_DIR" ]; then
+    error_log "Target repository directory does not exist: $TARGET_REPO_DIR"
+    exit 1
+  fi
 
-    # Verify it's a git repository
-    if ! git -C "$TARGET_REPO_DIR" rev-parse --git-dir >/dev/null 2>&1; then
-        error_log "Target directory is not a git repository: $TARGET_REPO_DIR"
-        exit 1
-    fi
+  TARGET_REPO_DIR=$(cd "$TARGET_REPO_DIR" && pwd)
+  info_log "Target repository: $TARGET_REPO_DIR"
+  if [ -n "$EXAMPLE_NAME" ]; then
+    info_log "Example: $EXAMPLE_NAME"
+  fi
 
-    # Validate prerequisites
-    validate_prerequisites
+  # Verify it's a git repository
+  if ! git -C "$TARGET_REPO_DIR" rev-parse --git-dir >/dev/null 2>&1; then
+    error_log "Target directory is not a git repository: $TARGET_REPO_DIR"
+    exit 1
+  fi
 
-    # Get repository name for display
-    cd "$TARGET_REPO_DIR"
-    local REPO_NAME=$(get_repo_name)
-    if [ -z "$REPO_NAME" ]; then
-        error_log "Failed to determine repository name"
-        exit 1
-    fi
+  # Validate prerequisites
+  validate_prerequisites
 
-    info_log "Repository: $REPO_NAME"
-    info_log ""
-    info_log "Starting automated setup process..."
-    info_log ""
+  # Get repository name for display
+  cd "$TARGET_REPO_DIR"
+  local REPO_NAME=$(get_repo_name)
+  if [ -z "$REPO_NAME" ]; then
+    error_log "Failed to determine repository name"
+    exit 1
+  fi
 
-    # ============================================================================
-    # Step 1: Create 1Password Vault
-    # ============================================================================
+  info_log "Repository: $REPO_NAME"
+  info_log ""
+  info_log "Starting automated setup process..."
+  info_log ""
 
-    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    info_log "Step 1/5: Creating 1Password vault"
-    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  # ============================================================================
+  # Step 1: Create 1Password Vault
+  # ============================================================================
 
-    cd "$TARGET_REPO_DIR"
-    if ! "$SCRIPT_DIR/op-vault.sh"; then
-        error_log "Failed to create 1Password vault"
-        exit 1
-    fi
+  info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  info_log "Step 1/5: Creating 1Password vault"
+  info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-    info_log "✓ Step 1 complete: 1Password vault ready"
-    info_log ""
+  cd "$TARGET_REPO_DIR"
+  if ! "$SCRIPT_DIR/op-vault.sh"; then
+    error_log "Failed to create 1Password vault"
+    exit 1
+  fi
 
-    # ============================================================================
-    # Step 2: Create 1Password Service Account
-    # ============================================================================
+  info_log "✓ Step 1 complete: 1Password vault ready"
+  info_log ""
 
-    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    info_log "Step 2/5: Creating 1Password service account"
-    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  # ============================================================================
+  # Step 2: Create 1Password Service Account
+  # ============================================================================
 
-    cd "$TARGET_REPO_DIR"
-    if ! "$SCRIPT_DIR/op-service-account.sh"; then
-        error_log "Failed to create 1Password service account"
-        exit 1
-    fi
+  info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  info_log "Step 2/5: Creating 1Password service account"
+  info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-    info_log "✓ Step 2 complete: Service account created"
-    info_log ""
+  cd "$TARGET_REPO_DIR"
+  if ! "$SCRIPT_DIR/op-service-account.sh"; then
+    error_log "Failed to create 1Password service account"
+    exit 1
+  fi
 
-    # ============================================================================
-    # Step 3: Create GitHub Deploy Key
-    # ============================================================================
+  info_log "✓ Step 2 complete: Service account created"
+  info_log ""
 
-    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    info_log "Step 3/5: Creating GitHub deploy key"
-    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  # ============================================================================
+  # Step 3: Create GitHub Deploy Key
+  # ============================================================================
 
-    cd "$TARGET_REPO_DIR"
-    if ! "$SCRIPT_DIR/github-deploy-key.sh"; then
-        error_log "Failed to create GitHub deploy key"
-        exit 1
-    fi
+  info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  info_log "Step 3/5: Creating GitHub deploy key"
+  info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-    info_log "✓ Step 3 complete: GitHub deploy key created"
-    info_log ""
+  cd "$TARGET_REPO_DIR"
+  if ! "$SCRIPT_DIR/github-deploy-key.sh"; then
+    error_log "Failed to create GitHub deploy key"
+    exit 1
+  fi
 
-    # ============================================================================
-    # Step 4: Create Claude API Key
-    # ============================================================================
+  info_log "✓ Step 3 complete: GitHub deploy key created"
+  info_log ""
 
-    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    info_log "Step 4/5: Creating Claude API key"
-    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    info_log ""
-    info_log "This step requires manual interaction:"
-    info_log "  1. Go to https://console.anthropic.com"
-    info_log "  2. Navigate to API Keys"
-    info_log "  3. Click Create Key"
-    info_log "  4. Name the key: ${REPO_NAME} $(date +%Y%m%d)"
-    info_log "  5. Copy the API key (starts with sk-ant-)"
-    info_log "  6. Paste it when prompted below"
-    info_log ""
+  # ============================================================================
+  # Step 4: Create Claude API Key
+  # ============================================================================
 
-    cd "$TARGET_REPO_DIR"
-    if ! "$SCRIPT_DIR/claude-api-key.sh"; then
-        error_log "Failed to create Claude API key"
-        exit 1
-    fi
+  info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  info_log "Step 4/5: Creating Claude API key"
+  info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  info_log ""
+  info_log "This step requires manual interaction:"
+  info_log "  1. Go to https://console.anthropic.com"
+  info_log "  2. Navigate to API Keys"
+  info_log "  3. Click Create Key"
+  info_log "  4. Name the key: ${REPO_NAME} $(date +%Y%m%d)"
+  info_log "  5. Copy the API key (starts with sk-ant-)"
+  info_log "  6. Paste it when prompted below"
+  info_log ""
 
-    info_log "✓ Step 4 complete: Claude API key stored"
-    info_log ""
+  cd "$TARGET_REPO_DIR"
+  if ! "$SCRIPT_DIR/claude-api-key.sh"; then
+    error_log "Failed to create Claude API key"
+    exit 1
+  fi
 
-    # ============================================================================
-    # Step 5: Initialize DevContainer
-    # ============================================================================
+  info_log "✓ Step 4 complete: Claude API key stored"
+  info_log ""
 
-    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    info_log "Step 5/5: Initializing DevContainer"
-    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  # ============================================================================
+  # Step 5: Initialize DevContainer
+  # ============================================================================
 
-    cd "$TARGET_REPO_DIR"
-    if ! "$SCRIPT_DIR/init-devcontainer.sh" "$TARGET_REPO_DIR" "${EXAMPLE_NAME:-}"; then
-        error_log "Failed to initialize DevContainer"
-        exit 1
-    fi
+  info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  info_log "Step 5/5: Initializing DevContainer"
+  info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-    info_log "✓ Step 5 complete: DevContainer initialized"
-    info_log ""
+  cd "$TARGET_REPO_DIR"
+  if ! "$SCRIPT_DIR/init-devcontainer.sh" "$TARGET_REPO_DIR" "${EXAMPLE_NAME:-}"; then
+    error_log "Failed to initialize DevContainer"
+    exit 1
+  fi
 
-    # ============================================================================
-    # Success Summary
-    # ============================================================================
+  info_log "✓ Step 5 complete: DevContainer initialized"
+  info_log ""
 
-    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    info_log "✓ Setup Complete!"
-    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    info_log ""
-    info_log "All setup steps completed successfully!"
-    info_log ""
-    info_log "Next steps:"
-    if [ -n "$EXAMPLE_NAME" ]; then
-        info_log "  1. Customize the Dockerfile for your repo's specific needs"
-        info_log "  2. Create .devcontainer/gitconfig.personal with your git identity"
-    else
-        info_log "  1. Create .devcontainer/Dockerfile (use examples/ as reference)"
-        info_log "  2. Create .devcontainer/devcontainer.json (use examples/ as reference)"
-        info_log "  3. Create .devcontainer/gitconfig.personal with your git identity"
-    fi
-    info_log "  5. Open repository in VSCode and 'Reopen in Container'"
-    info_log ""
-    info_log "Repository: $REPO_NAME"
-    info_log ""
+  # ============================================================================
+  # Success Summary
+  # ============================================================================
+
+  info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  info_log "✓ Setup Complete!"
+  info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  info_log ""
+  info_log "All setup steps completed successfully!"
+  info_log ""
+  info_log "Next steps:"
+  if [ -n "$EXAMPLE_NAME" ]; then
+    info_log "  1. Customize the Dockerfile for your repo's specific needs"
+    info_log "  2. Create .devcontainer/gitconfig.personal with your git identity"
+  else
+    info_log "  1. Create .devcontainer/Dockerfile (use examples/ as reference)"
+    info_log "  2. Create .devcontainer/devcontainer.json (use examples/ as reference)"
+    info_log "  3. Create .devcontainer/gitconfig.personal with your git identity"
+  fi
+  info_log "  5. Open repository in VSCode and 'Reopen in Container'"
+  info_log ""
+  info_log "Repository: $REPO_NAME"
+  info_log ""
 }
 
 # ============================================================================
@@ -265,49 +265,49 @@ main() {
 
 # Validate prerequisites
 validate_prerequisites() {
-    info_log "Validating prerequisites..."
+  info_log "Validating prerequisites..."
 
-    local missing_tools=()
+  local missing_tools=()
 
-    if ! command -v op &> /dev/null; then
-        missing_tools+=("op (1Password CLI)")
-    fi
+  if ! command -v op &>/dev/null; then
+    missing_tools+=("op (1Password CLI)")
+  fi
 
-    if ! command -v gh &> /dev/null; then
-        missing_tools+=("gh (GitHub CLI)")
-    fi
+  if ! command -v gh &>/dev/null; then
+    missing_tools+=("gh (GitHub CLI)")
+  fi
 
-    if ! command -v jq &> /dev/null; then
-        missing_tools+=("jq")
-    fi
+  if ! command -v jq &>/dev/null; then
+    missing_tools+=("jq")
+  fi
 
-    if ! command -v docker &> /dev/null; then
-        missing_tools+=("docker")
-    fi
+  if ! command -v docker &>/dev/null; then
+    missing_tools+=("docker")
+  fi
 
-    if [ ${#missing_tools[@]} -gt 0 ]; then
-        error_log "Missing required tools:"
-        for tool in "${missing_tools[@]}"; do
-            error_log "  - $tool"
-        done
-        exit 1
-    fi
+  if [ ${#missing_tools[@]} -gt 0 ]; then
+    error_log "Missing required tools:"
+    for tool in "${missing_tools[@]}"; do
+      error_log "  - $tool"
+    done
+    exit 1
+  fi
 
-    # Verify 1Password CLI is authenticated
-    if ! op account list >/dev/null 2>&1; then
-        error_log "1Password CLI is not authenticated"
-        error_log "Please run: op account list"
-        exit 1
-    fi
+  # Verify 1Password CLI is authenticated
+  if ! op account list >/dev/null 2>&1; then
+    error_log "1Password CLI is not authenticated"
+    error_log "Please run: op account list"
+    exit 1
+  fi
 
-    # Verify GitHub CLI is authenticated
-    if ! gh auth status >/dev/null 2>&1; then
-        error_log "GitHub CLI is not authenticated"
-        error_log "Please run: gh auth status"
-        exit 1
-    fi
+  # Verify GitHub CLI is authenticated
+  if ! gh auth status >/dev/null 2>&1; then
+    error_log "GitHub CLI is not authenticated"
+    error_log "Please run: gh auth status"
+    exit 1
+  fi
 
-    info_log "✓ All prerequisites met"
+  info_log "✓ All prerequisites met"
 }
 
 # ============================================================================
