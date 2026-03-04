@@ -243,46 +243,7 @@ chmod +x "$FIREWALL_OUTPUT"
 info_log "✓ init-firewall.sh generated (domains: ${DOMAIN_LIST:-none})"
 
 # ============================================================================
-# 4. Retrieve and store .op-service-account-token
-# ============================================================================
-
-info_log "Retrieving 1Password service account token..."
-
-VAULT="Private"
-TOKEN_ITEM_PATTERN="1Password Service Account Devcontainer ${REPO_NAME}"
-
-debug_log "Looking for service account token in 1Password..."
-MATCHING_ITEMS=$(op item list --vault "$VAULT" --format json 2>/dev/null | \
-    jq -r --arg pattern "$TOKEN_ITEM_PATTERN" \
-    '.[] | select(.title | startswith($pattern)) | .title' | \
-    sort -r)
-
-if [ -z "$MATCHING_ITEMS" ]; then
-    error_log "No service account token found in 1Password"
-    error_log "Expected item title pattern: $TOKEN_ITEM_PATTERN *"
-    error_log "Please ensure op-service-account.sh completed successfully"
-    exit 1
-fi
-
-MOST_RECENT_ITEM=$(echo "$MATCHING_ITEMS" | head -n 1)
-debug_log "Found $(echo "$MATCHING_ITEMS" | wc -l | tr -d ' ') matching item(s)"
-info_log "Using service account token: $MOST_RECENT_ITEM"
-
-OP_SERVICE_ACCOUNT_TOKEN=$(op item get "$MOST_RECENT_ITEM" --vault "$VAULT" --fields label=credential --reveal 2>/dev/null)
-
-if [ -z "$OP_SERVICE_ACCOUNT_TOKEN" ]; then
-    error_log "Failed to retrieve credential from item: $MOST_RECENT_ITEM"
-    exit 1
-fi
-
-TOKEN_FILE="$DEVCONTAINER_DIR/.op-service-account-token"
-echo "$OP_SERVICE_ACCOUNT_TOKEN" | tr -d '"\n' > "$TOKEN_FILE"
-echo "" >> "$TOKEN_FILE"
-chmod 600 "$TOKEN_FILE"
-info_log "✓ Service account token stored"
-
-# ============================================================================
-# 5. Optionally copy example files
+# 4. Optionally copy example files
 # ============================================================================
 
 if [ -n "$EXAMPLE_NAME" ]; then
@@ -319,16 +280,27 @@ info_log "Created in .devcontainer/:"
 info_log "  scripts/              — shared runtime scripts"
 info_log "  claude-settings.json  — Claude Code settings"
 info_log "  gitconfig             — shared git config (includes gitconfig.personal)"
-info_log "  .gitignore            — ignores .op-service-account-token and gitconfig.personal"
+info_log "  .gitignore            — ignores config.local and gitconfig.personal"
 info_log "  init-firewall.sh      — generated firewall script"
-info_log "  .op-service-account-token — 1Password service account token (gitignored)"
 if [ -n "$EXAMPLE_NAME" ]; then
-    info_log "  Dockerfile    — starting point"
-    info_log "  devcontainer.json — starting point"
-    info_log "  docker-compose.yml — starting point"
+    info_log "  Dockerfile            — starting point"
+    info_log "  devcontainer.json     — starting point"
+    info_log "  docker-compose.yml    — starting point"
 fi
 info_log ""
-info_log "Next: create .devcontainer/gitconfig.personal with your git identity:"
-info_log "  [user]"
-info_log "      name = Claude"
-info_log "      email = you+claude@carepatron.com"
+info_log "Next steps:"
+info_log "  1. Create .devcontainer/config.local (gitignored):"
+info_log ""
+info_log "     # Standard mode (browser login, host SSH forwarding):"
+info_log "     MODE=standard"
+info_log "     PROFILE=default"
+info_log ""
+info_log "     # Locked-down mode (1Password for API key + deploy key):"
+info_log "     MODE=locked-down"
+info_log "     PROFILE=yourname"
+info_log "     OP_SERVICE_ACCOUNT_TOKEN=ops_..."
+info_log ""
+info_log "  2. Create .devcontainer/gitconfig.personal:"
+info_log "     [user]"
+info_log "         name = Claude"
+info_log "         email = you+claude@carepatron.com"

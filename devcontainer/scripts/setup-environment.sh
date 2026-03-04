@@ -18,12 +18,15 @@ source "$COMMON_FILE"
 # Orchestrator for postStartCommand / postCreateCommand.
 # Runs shared infrastructure setup then delegates to a profile script.
 
-info_log "Configuring shared environment..."
+MODE=$(get_devcontainer_mode)
+PROFILE=$(get_devcontainer_profile)
+export DEVCONTAINER_MODE="$MODE"
+
+info_log "Configuring shared environment (mode: $MODE, profile: $PROFILE)..."
 
 /workspace/.devcontainer/scripts/configure-git-user.sh
 /workspace/.devcontainer/scripts/configure-claude.sh
 
-PROFILE="${DEVCONTAINER_PROFILE:-default}"
 PROFILE_SCRIPT="/workspace/.devcontainer/scripts/profiles/${PROFILE}.sh"
 debug_log "Profile script: $PROFILE_SCRIPT"
 info_log "Configuring ${PROFILE} profile..."

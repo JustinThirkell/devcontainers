@@ -30,7 +30,6 @@
 	"containerEnv": {
 		"NODE_OPTIONS": "--max-old-space-size=4096",
 		"CLAUDE_CONFIG_DIR": "/home/containeruser/.claude",
-		"DEVCONTAINER_PROFILE": "${localEnv:DEVCONTAINER_PROFILE:default}",
 		"DEVCONTAINER_USE_GITHUB_DEPLOY_KEY": "${localEnv:DEVCONTAINER_USE_GITHUB_DEPLOY_KEY:}",
 		"DEBUG_DEVCONTAINER": "true"
 	},

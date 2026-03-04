@@ -51,6 +51,66 @@ if [ -z "${COLOR_DEBUG:-}" ]; then
 fi
 
 # ============================================================================
+# Config Local Resolution
+# ============================================================================
+
+CONFIG_LOCAL_FILE="/workspace/.devcontainer/config.local"
+
+# Read a key=value from config.local
+# Usage: _read_config_value KEY
+_read_config_value() {
+    local key="$1"
+    if [ -f "$CONFIG_LOCAL_FILE" ]; then
+        grep -E "^${key}=" "$CONFIG_LOCAL_FILE" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'" | tr -d '[:space:]'
+    fi
+}
+
+# Get the devcontainer mode from config.local
+# Returns: "locked-down" or "standard" (default)
+get_devcontainer_mode() {
+    local mode
+    mode=$(_read_config_value "MODE")
+    if [ -n "$mode" ]; then
+        debug_log "Mode from config.local: $mode"
+        echo "$mode"
+    else
+        debug_log "No MODE in config.local — defaulting to standard"
+        echo "standard"
+    fi
+}
+
+# Get the devcontainer profile from config.local, falling back to env var
+# Returns: profile name (default: "default")
+get_devcontainer_profile() {
+    local profile
+    profile=$(_read_config_value "PROFILE")
+    if [ -n "$profile" ]; then
+        debug_log "Profile from config.local: $profile"
+        echo "$profile"
+        return
+    fi
+    # Fall back to env var (legacy support)
+    if [ -n "${DEVCONTAINER_PROFILE:-}" ]; then
+        debug_log "Profile from DEVCONTAINER_PROFILE env var: $DEVCONTAINER_PROFILE"
+        echo "$DEVCONTAINER_PROFILE"
+        return
+    fi
+    debug_log "No profile configured — defaulting to default"
+    echo "default"
+}
+
+# Get the 1Password service account token from config.local
+# Returns: token value or empty string
+get_op_service_account_token() {
+    local token
+    token=$(_read_config_value "OP_SERVICE_ACCOUNT_TOKEN")
+    if [ -n "$token" ]; then
+        debug_log "OP service account token found in config.local (length: ${#token})"
+        echo "$token"
+    fi
+}
+
+# ============================================================================
 # Repository Name Detection
 # ============================================================================
 

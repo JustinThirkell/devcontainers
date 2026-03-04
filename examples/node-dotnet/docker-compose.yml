@@ -17,7 +17,6 @@ services:
       - NET_ADMIN
       - NET_RAW
     environment:
-      - DEVCONTAINER_PROFILE
       - DEVCONTAINER_USE_GITHUB_DEPLOY_KEY
     depends_on:
       postgres:

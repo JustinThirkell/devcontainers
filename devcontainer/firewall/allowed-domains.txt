@@ -1,2 +1,4 @@
 my.1password.com
 api.anthropic.com
+claude.ai
+auth.anthropic.com

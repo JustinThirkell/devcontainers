@@ -37,7 +37,6 @@
   ],
   "containerEnv": {
     "CLAUDE_CONFIG_DIR": "/home/containeruser/.claude",
-    "DEVCONTAINER_PROFILE": "${localEnv:DEVCONTAINER_PROFILE:default}",
     "DEVCONTAINER_USE_GITHUB_DEPLOY_KEY": "${localEnv:DEVCONTAINER_USE_GITHUB_DEPLOY_KEY:}"
   },
   "remoteEnv": {

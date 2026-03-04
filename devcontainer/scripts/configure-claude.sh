@@ -17,6 +17,9 @@ source "$COMMON_FILE"
 # ============================================================================
 info_log "Configuring Claude Code settings..."
 
+MODE=$(get_devcontainer_mode)
+debug_log "Devcontainer mode: $MODE"
+
 CLAUDE_SETTINGS_FILE="/workspace/.devcontainer/claude-settings.json"
 CLAUDE_CONFIG_DIR="$HOME/.claude"
 
@@ -38,8 +41,23 @@ if [ -f "$CLAUDE_SETTINGS_FILE" ]; then
 
     debug_log "Overwriting Claude settings from version-controlled config..."
     cp -f "$CLAUDE_SETTINGS_FILE" "$CLAUDE_CONFIG_DIR/settings.json"
+
+    if [ "$MODE" = "standard" ]; then
+        # Standard mode: remove apiKeyHelper so Claude prompts for browser login
+        info_log "Standard mode: removing apiKeyHelper (browser login)"
+        if command -v jq &>/dev/null; then
+            jq 'del(.apiKeyHelper)' "$CLAUDE_CONFIG_DIR/settings.json" > "$CLAUDE_CONFIG_DIR/settings.json.tmp"
+            mv "$CLAUDE_CONFIG_DIR/settings.json.tmp" "$CLAUDE_CONFIG_DIR/settings.json"
+        else
+            # sed fallback: remove the apiKeyHelper line
+            sed -i '/^\s*"apiKeyHelper"/d' "$CLAUDE_CONFIG_DIR/settings.json"
+        fi
+    else
+        info_log "Locked-down mode: apiKeyHelper active (1Password retrieves API key)"
+    fi
+
     chmod 600 "$CLAUDE_CONFIG_DIR/settings.json"
-    info_log "✓ Claude Code settings configured"
+    info_log "Claude Code settings configured"
 else
     debug_log "Claude settings file not found at $CLAUDE_SETTINGS_FILE (optional)"
 fi
