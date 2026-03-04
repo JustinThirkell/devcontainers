@@ -3,7 +3,8 @@
     "allow": [
       "Read(//Users/justin/dev/oss/anthropics/claude-code/.devcontainer/**)",
       "Bash(docker *)",
-      "Bash(dig *)"
+      "Bash(dig *)",
+      "Bash(git mv devcontainer/scripts/profiles devcontainer/profiles)"
     ],
     "additionalDirectories": [
       "/Users/justin/.dotfiles/.devcontainer"

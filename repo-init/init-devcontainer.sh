@@ -180,6 +180,15 @@ find "$DEVCONTAINER_DIR/scripts" -type f -name "*.sh" -exec chmod +x {} \;
 info_log "✓ Scripts copied"
 
 # ============================================================================
+# 1b. Copy profiles
+# ============================================================================
+
+info_log "Copying profiles..."
+copy_dir "$REPO_ROOT/devcontainer/profiles" "$DEVCONTAINER_DIR/profiles"
+find "$DEVCONTAINER_DIR/profiles" -type f -name "*.sh" -exec chmod +x {} \;
+info_log "✓ Profiles copied"
+
+# ============================================================================
 # 2. Copy shared settings
 # ============================================================================
 
@@ -188,6 +197,7 @@ copy_file "$REPO_ROOT/devcontainer/settings/claude-settings.json" "$DEVCONTAINER
 copy_file "$REPO_ROOT/devcontainer/settings/gitconfig" "$DEVCONTAINER_DIR/gitconfig"
 chmod 600 "$DEVCONTAINER_DIR/gitconfig"
 copy_file "$REPO_ROOT/devcontainer/settings/.gitignore" "$DEVCONTAINER_DIR/.gitignore"
+copy_file "$REPO_ROOT/devcontainer/README.md" "$DEVCONTAINER_DIR/README.md"
 info_log "✓ Settings copied"
 
 # ============================================================================
@@ -278,10 +288,12 @@ info_log "DevContainer initialization complete!"
 info_log ""
 info_log "Created in .devcontainer/:"
 info_log "  scripts/              — shared runtime scripts"
+info_log "  profiles/             — profile scripts (per-user setup hooks)"
 info_log "  claude-settings.json  — Claude Code settings"
 info_log "  gitconfig             — shared git config (includes gitconfig.personal)"
 info_log "  .gitignore            — ignores config.local and gitconfig.personal"
 info_log "  init-firewall.sh      — generated firewall script"
+info_log "  README.md             — configuration reference"
 if [ -n "$EXAMPLE_NAME" ]; then
     info_log "  Dockerfile            — starting point"
     info_log "  devcontainer.json     — starting point"
@@ -291,12 +303,12 @@ info_log ""
 info_log "Next steps:"
 info_log "  1. Create .devcontainer/config.local (gitignored):"
 info_log ""
-info_log "     # Standard mode (browser login, host SSH forwarding):"
-info_log "     MODE=standard"
+info_log "     # Browser login + host SSH forwarding:"
+info_log "     CLAUDE_AUTH_MODE=browser"
 info_log "     PROFILE=default"
 info_log ""
-info_log "     # Locked-down mode (1Password for API key + deploy key):"
-info_log "     MODE=locked-down"
+info_log "     # API key from 1Password + deploy key:"
+info_log "     CLAUDE_AUTH_MODE=api-key"
 info_log "     PROFILE=yourname"
 info_log "     OP_SERVICE_ACCOUNT_TOKEN=ops_..."
 info_log ""
@@ -304,3 +316,5 @@ info_log "  2. Create .devcontainer/gitconfig.personal:"
 info_log "     [user]"
 info_log "         name = Claude (for Justin Thirkell)"
 info_log "         email = justin+claude@carepatron.com"
+info_log ""
+info_log "  See .devcontainer/README.md for full configuration reference."

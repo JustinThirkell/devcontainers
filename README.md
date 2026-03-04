@@ -12,35 +12,52 @@ Each repository controls its own `Dockerfile`. This repo provides the security p
 
 ---
 
-## Choosing a Mode
+## Configuration
 
-This repo supports two modes of operation, configured per-user via a `config.local` file.
+The devcontainer is configured through three independent axes. These compose freely — use any combination.
 
-### Standard Mode
+| Axis | Setting | Values | What it controls |
+|------|---------|--------|-----------------|
+| **Claude authentication** | `CLAUDE_AUTH_MODE` | `browser`, `api-key` | How Claude Code logs in |
+| **SSH method** | `PROFILE` (via profile script) | Host agent forwarding or deploy key | How git authenticates to GitHub |
+| **1Password** | `OP_SERVICE_ACCOUNT_TOKEN` | Present or absent | Enables deploy key retrieval and/or API key retrieval |
 
-- **Claude authentication:** Interactive browser login (works with Claude Pro, Max, Teams, Enterprise)
-- **SSH:** Host SSH agent forwarding (VS Code handles this automatically)
-- **1Password:** Not required
-- **Best for:** Teams onboarding to devcontainers, Claude for Teams subscribers
+### Common Configurations
 
-### Locked-Down Mode
+**Browser login + host SSH (simplest)**
+```
+CLAUDE_AUTH_MODE=browser
+PROFILE=default
+```
+No 1Password needed. Claude prompts for browser login. Git uses your host SSH agent.
 
-- **Claude authentication:** API key retrieved from 1Password via `apiKeyHelper`
-- **SSH:** Repo-scoped deploy key retrieved from 1Password
-- **1Password:** Required — service account, vault, deploy key, and API key
-- **Best for:** Maximum isolation, API key billing (Anthropic Console), automated CI
+**Browser login + deploy key (Teams + SSH isolation)**
+```
+CLAUDE_AUTH_MODE=browser
+PROFILE=yourname
+OP_SERVICE_ACCOUNT_TOKEN=ops_...
+```
+Claude prompts for browser login (use your Teams/Enterprise account). Git uses a repo-scoped deploy key from 1Password. Best for orgs on Claude Teams who also want SSH isolation.
 
-### Which mode should I use?
+**API key + deploy key (full isolation)**
+```
+CLAUDE_AUTH_MODE=api-key
+PROFILE=yourname
+OP_SERVICE_ACCOUNT_TOKEN=ops_...
+```
+Claude authenticates via API key from 1Password. Git uses a deploy key from 1Password. Maximum isolation — no browser login, no host SSH.
 
-| Scenario | Mode |
-|----------|------|
-| Team uses Claude for Teams/Enterprise subscriptions | Standard |
-| Individual uses Anthropic Console API keys | Locked-down |
-| Want simplest onboarding for new team members | Standard |
-| Need automated/headless operation with API keys | Locked-down |
-| Want to restrict agent to deploy key (no host SSH) | Locked-down |
+### Which configuration should I use?
 
-> **Note:** Claude for Teams uses browser login, not API keys. The `apiKeyHelper` approach only works with Anthropic Console API keys. If your org is on Claude for Teams, use standard mode.
+| Scenario | Configuration |
+|----------|--------------|
+| Team uses Claude for Teams/Enterprise subscriptions | Browser login + host SSH |
+| Individual uses Anthropic Console API keys | API key + deploy key |
+| Want simplest onboarding for new team members | Browser login + host SSH |
+| Need automated/headless operation with API keys | API key + deploy key |
+| Want SSH isolation but use Claude Teams | Browser login + deploy key |
+
+> **Note:** Claude for Teams uses browser login, not API keys. The `apiKeyHelper` approach only works with Anthropic Console API keys. If your org is on Claude for Teams, use `CLAUDE_AUTH_MODE=browser`.
 
 ---
 
@@ -57,26 +74,27 @@ devcontainers/
 │   └── all-in-one.sh               # Run all setup steps in sequence
 │
 ├── devcontainer/                   # Shared infrastructure — copied into each repo
+│   ├── profiles/
+│   │   ├── default.sh              # Default profile — host SSH agent forwarding
+│   │   └── justin.sh               # Example personal profile
 │   ├── scripts/
-│   │   ├── common.sh               # Logging utilities, mode detection
+│   │   ├── common.sh               # Logging utilities, config resolution
 │   │   ├── setup-environment.sh    # Orchestrator for postStartCommand
 │   │   ├── configure-git-user.sh   # Set git identity from gitconfig.personal
 │   │   ├── configure-git-ssh.sh    # Retrieve deploy key from 1Password, configure SSH
-│   │   ├── configure-claude.sh     # Configure Claude settings (mode-aware)
+│   │   ├── configure-claude.sh     # Configure Claude settings (auth-mode-aware)
 │   │   ├── install-dotfiles.sh     # [stub] Dotfiles installation
 │   │   ├── github-ssh-key-retriever.sh
 │   │   ├── claude-api-key-retriever.sh
-│   │   ├── op-service-account-token-retriever.sh
-│   │   └── profiles/
-│   │       ├── default.sh          # Default profile — host SSH agent forwarding
-│   │       └── justin.sh           # Example personal profile
+│   │   └── op-service-account-token-retriever.sh
 │   ├── settings/
 │   │   ├── claude-settings.json    # Claude Code settings for autonomous operation
 │   │   ├── gitconfig               # Shared git config (includes gitconfig.personal via [include])
 │   │   └── .gitignore              # Gitignores config.local, gitconfig.personal
-│   └── firewall/
-│       ├── init-firewall-base.sh   # Base iptables rules
-│       └── allowed-domains.txt     # Common allowed domains (1Password, Anthropic)
+│   ├── firewall/
+│   │   ├── init-firewall-base.sh   # Base iptables rules
+│   │   └── allowed-domains.txt     # Common allowed domains (1Password, Anthropic)
+│   └── README.md                   # End-user configuration reference (copied into target repos)
 │
 └── examples/                        # Reference Dockerfiles — starting points only
     ├── README.md
@@ -91,12 +109,14 @@ devcontainers/
 
 ## Prerequisites
 
-### Both Modes
+### All Configurations
 
 - **Docker** — running: `docker --version`
 - **VS Code** or **Cursor** with Dev Containers extension
 
-### Locked-Down Mode Only
+### 1Password Integration
+
+Required when using deploy keys (via profile) or `CLAUDE_AUTH_MODE=api-key`.
 
 - **1Password CLI** — authenticated: `op account list`
 - **GitHub CLI** — authenticated: `gh auth status`
@@ -104,7 +124,7 @@ devcontainers/
 
 ---
 
-## Quick Start — Standard Mode
+## Quick Start — Browser Login
 
 ### 1. Copy shared infrastructure into your repo
 
@@ -116,7 +136,7 @@ devcontainers/
 
 ```bash
 cat > /path/to/repo/.devcontainer/config.local << 'EOF'
-MODE=standard
+CLAUDE_AUTH_MODE=browser
 PROFILE=default
 EOF
 ```
@@ -131,13 +151,56 @@ cat > /path/to/repo/.devcontainer/gitconfig.personal << 'EOF'
 EOF
 ```
 
-### 4. Open in VS Code → "Reopen in Container"
+### 4. Open in VS Code -> "Reopen in Container"
 
 Claude Code will prompt you to log in via browser on first use. Your login persists across container restarts (stored in a Docker volume).
 
 ---
 
-## Quick Start — Locked-Down Mode
+## Quick Start — Browser Login + Deploy Key
+
+For Claude Teams users who want SSH isolation.
+
+### 1. Run 1Password setup for the deploy key
+
+```bash
+~/dev/cp/devcontainers/repo-init/op-vault.sh /path/to/repo
+~/dev/cp/devcontainers/repo-init/op-service-account.sh /path/to/repo
+~/dev/cp/devcontainers/repo-init/github-deploy-key.sh /path/to/repo
+```
+
+### 2. Copy shared infrastructure
+
+```bash
+~/dev/cp/devcontainers/repo-init/init-devcontainer.sh /path/to/repo [example-name]
+```
+
+### 3. Create a profile that uses the deploy key
+
+```bash
+cp /path/to/repo/.devcontainer/profiles/default.sh /path/to/repo/.devcontainer/profiles/yourname.sh
+```
+
+Edit `yourname.sh` to call `configure-git-ssh.sh` (see `justin.sh` for an example). Commit it.
+
+### 4. Create `config.local` (gitignored)
+
+```bash
+cat > /path/to/repo/.devcontainer/config.local << 'EOF'
+CLAUDE_AUTH_MODE=browser
+PROFILE=yourname
+OP_SERVICE_ACCOUNT_TOKEN=ops_your_token_here
+EOF
+chmod 600 /path/to/repo/.devcontainer/config.local
+```
+
+### 5. Create `gitconfig.personal` and open in container
+
+Same as browser login quick start steps 3-4.
+
+---
+
+## Quick Start — Full 1Password Integration
 
 ### 1. Run the all-in-one setup
 
@@ -159,7 +222,7 @@ Retrieve your service account token from 1Password and create:
 
 ```bash
 cat > /path/to/repo/.devcontainer/config.local << 'EOF'
-MODE=locked-down
+CLAUDE_AUTH_MODE=api-key
 PROFILE=yourname
 OP_SERVICE_ACCOUNT_TOKEN=ops_your_token_here
 EOF
@@ -186,7 +249,7 @@ export DEVCONTAINER_USE_GITHUB_DEPLOY_KEY=true
 
 This overrides `SSH_AUTH_SOCK` inside the container, forcing all SSH operations through the deploy key.
 
-### 5. Open in VS Code → "Reopen in Container"
+### 5. Open in VS Code -> "Reopen in Container"
 
 ---
 
@@ -200,9 +263,13 @@ This overrides `SSH_AUTH_SOCK` inside the container, forcing all SSH operations 
 ├── init-firewall.sh              # Generated: base + common domains + stack-specific domains
 ├── claude-settings.json          # Controls how Claude Code operates in the devcontainer
 ├── gitconfig                     # Shared git config, references gitconfig.personal
-├── config.local                  # Created manually — mode, profile, optional OP token (gitignored)
+├── README.md                     # Configuration reference for developers
+├── config.local                  # Created manually — auth mode, profile, optional OP token (gitignored)
 ├── gitconfig.personal            # Created manually — your git identity (gitignored)
-└── scripts/                      # Copied from devcontainer/scripts/ — shared runtime scripts
+├── profiles/                     # Per-user setup hooks
+│   ├── default.sh
+│   └── yourname.sh
+└── scripts/                      # Shared runtime scripts
     ├── common.sh
     ├── setup-environment.sh
     ├── configure-git-user.sh
@@ -210,10 +277,7 @@ This overrides `SSH_AUTH_SOCK` inside the container, forcing all SSH operations 
     ├── configure-claude.sh
     ├── github-ssh-key-retriever.sh
     ├── claude-api-key-retriever.sh
-    ├── op-service-account-token-retriever.sh
-    └── profiles/
-        ├── default.sh
-        └── yourname.sh
+    └── op-service-account-token-retriever.sh
 ```
 
 ---
@@ -223,23 +287,23 @@ This overrides `SSH_AUTH_SOCK` inside the container, forcing all SSH operations 
 This is the per-user configuration file. It's gitignored and stays local to your machine.
 
 ```bash
-# MODE: "standard" or "locked-down"
-MODE=standard
+# How Claude Code authenticates: "browser" or "api-key"
+CLAUDE_AUTH_MODE=browser
 
-# Profile script to run (scripts/profiles/{PROFILE}.sh)
+# Profile script to run (profiles/{PROFILE}.sh)
 PROFILE=default
 
-# Only for locked-down mode:
+# Required when using 1Password (deploy keys via profile, or CLAUDE_AUTH_MODE=api-key):
 # OP_SERVICE_ACCOUNT_TOKEN=ops_your_token_here
 ```
 
 | Key | Values | Description |
 |-----|--------|-------------|
-| `MODE` | `standard`, `locked-down` | Controls Claude auth and SSH behavior |
-| `PROFILE` | `default`, `yourname` | Which profile script to run at container start |
-| `OP_SERVICE_ACCOUNT_TOKEN` | `ops_...` | 1Password service account token (locked-down only) |
+| `CLAUDE_AUTH_MODE` | `browser`, `api-key` | How Claude Code authenticates. `browser`: interactive OAuth login (Claude Pro/Max/Teams/Enterprise). `api-key`: key retrieved from 1Password. Default: `browser`. |
+| `PROFILE` | `default`, `yourname` | Which profile script to run at container start (`profiles/{PROFILE}.sh`). Controls personal setup: SSH method, dotfiles, etc. Default: `default`. |
+| `OP_SERVICE_ACCOUNT_TOKEN` | `ops_...` | 1Password service account token. Required when your configuration uses 1Password (deploy keys via profile, or `CLAUDE_AUTH_MODE=api-key`). |
 
-If `config.local` is missing, defaults to `MODE=standard` and `PROFILE=default`.
+If `config.local` is missing, defaults to `CLAUDE_AUTH_MODE=browser` and `PROFILE=default`.
 
 ---
 
@@ -256,9 +320,9 @@ sudo /usr/local/bin/init-firewall.sh > /tmp/firewall-setup.log 2>&1 && \
 
 1. **`configure-git-user.sh`** — validates `gitconfig.personal`, writes `~/.gitconfig`
 2. **`configure-claude.sh`** — copies `claude-settings.json` to `~/.claude/settings.json`
-   - Standard mode: strips `apiKeyHelper` (Claude prompts for browser login)
-   - Locked-down mode: keeps `apiKeyHelper` (1Password retrieves API key)
-3. **Profile script** — `scripts/profiles/${PROFILE}.sh` (defaults to `default.sh`)
+   - `CLAUDE_AUTH_MODE=browser`: strips `apiKeyHelper` (Claude prompts for browser login)
+   - `CLAUDE_AUTH_MODE=api-key`: keeps `apiKeyHelper` (1Password retrieves API key)
+3. **Profile script** — `profiles/${PROFILE}.sh` (defaults to `default.sh`)
 
 ### Debug Logging
 
@@ -285,30 +349,29 @@ DEBUG_DEVCONTAINER=true /workspace/.devcontainer/scripts/configure-claude.sh
 
 `.devcontainer/` is committed to the repo. Everyone on the team gets the same infrastructure. Personal configuration lives in two gitignored files:
 
-- **`config.local`** — mode, profile, optional 1Password token
+- **`config.local`** — auth mode, profile, optional 1Password token
 - **`gitconfig.personal`** — git name and email
 
 ### The Profile Pattern
 
-Set `PROFILE=yourname` in `config.local`. `setup-environment.sh` runs `scripts/profiles/yourname.sh` if it exists, otherwise falls back to `default.sh`.
+Set `PROFILE=yourname` in `config.local`. `setup-environment.sh` runs `profiles/yourname.sh` if it exists, otherwise falls back to `default.sh`.
 
 Profile scripts are committed to the repo — visible, reviewable, no secrets.
 
 ### SSH: Agent Forwarding vs Deploy Key
 
-By default (standard mode), SSH agent forwarding from the host is active — no setup required, GitHub access just works.
+By default (`PROFILE=default`), SSH agent forwarding from the host is active — no setup required, GitHub access just works.
 
-To use a repo-scoped deploy key instead (locked-down mode):
+To use a repo-scoped deploy key instead, use a profile that calls `configure-git-ssh.sh` and provide `OP_SERVICE_ACCOUNT_TOKEN` in `config.local`. This works with any `CLAUDE_AUTH_MODE` setting.
 
-1. Set `PROFILE` to your personal profile in `config.local` (your profile script should call `configure-git-ssh.sh`)
-2. Optionally set `DEVCONTAINER_USE_GITHUB_DEPLOY_KEY=true` in host `~/.zshrc` to disable SSH agent forwarding at the container level
+To additionally prevent the AI agent from accessing your host SSH keyring, set `DEVCONTAINER_USE_GITHUB_DEPLOY_KEY=true` in your host `~/.zshrc`.
 
-### New Engineer Onboarding — Standard Mode
+### New Engineer Onboarding — Browser Login
 
 ```bash
 # 1. Create config.local
 cat > .devcontainer/config.local << 'EOF'
-MODE=standard
+CLAUDE_AUTH_MODE=browser
 PROFILE=default
 EOF
 
@@ -319,26 +382,26 @@ cat > .devcontainer/gitconfig.personal << 'EOF'
     email = you+claude@example.com
 EOF
 
-# 3. Open in VS Code → "Reopen in Container"
+# 3. Open in VS Code -> "Reopen in Container"
 # 4. Run `claude` and log in via browser
 ```
 
-### New Engineer Onboarding — Locked-Down Mode
+### New Engineer Onboarding — With 1Password
 
 ```bash
 # 1. Create profile script (commit it)
-cp .devcontainer/scripts/profiles/default.sh .devcontainer/scripts/profiles/yourname.sh
+cp .devcontainer/profiles/default.sh .devcontainer/profiles/yourname.sh
 # Edit it to call configure-git-ssh.sh, commit
 
 # 2. Run 1Password setup scripts (from devcontainers repo):
 ~/dev/cp/devcontainers/repo-init/op-vault.sh
 ~/dev/cp/devcontainers/repo-init/op-service-account.sh
 ~/dev/cp/devcontainers/repo-init/github-deploy-key.sh
-~/dev/cp/devcontainers/repo-init/claude-api-key.sh
+~/dev/cp/devcontainers/repo-init/claude-api-key.sh    # only if using CLAUDE_AUTH_MODE=api-key
 
 # 3. Create config.local with your OP token
 cat > .devcontainer/config.local << 'EOF'
-MODE=locked-down
+CLAUDE_AUTH_MODE=api-key
 PROFILE=yourname
 OP_SERVICE_ACCOUNT_TOKEN=ops_your_token_here
 EOF
@@ -361,11 +424,11 @@ EOF
 ### What's Protected
 
 | Layer | Mechanism | What It Prevents |
-|-------|-----------|-----------------|
+|-------|-----------|-----------------:|
 | **Container isolation** | Docker/OCI boundary | Access to host filesystem and processes |
 | **Network firewall** | iptables default-deny | Exfiltration to arbitrary destinations |
-| **Deploy keys** | Repo-scoped SSH keys (locked-down) | Pushing to repos other than the target |
-| **1Password service accounts** | Vault-scoped, read-only (locked-down) | Credential theft beyond the vault |
+| **Deploy keys** | Repo-scoped SSH keys (when profile uses `configure-git-ssh.sh`) | Pushing to repos other than the target |
+| **1Password service accounts** | Vault-scoped, read-only | Credential theft beyond the vault |
 
 ### Why No Native Claude Code Sandboxing Inside Containers
 
@@ -373,11 +436,13 @@ Claude Code's `/sandbox` feature re-adds interactive permission prompts for ever
 
 ### Threat Model
 
-The primary threat is an autonomous AI agent with broad credentials. A compromised agent could exfiltrate data or make unauthorized changes. Each defense layer limits blast radius independently.
+The primary threat is an autonomous AI agent with broad credentials. A compromised agent could exfiltrate data or make unauthorized changes. Each defense layer limits blast radius independently:
 
-In standard mode, the agent has access to your host SSH keys (via agent forwarding) and authenticates as you to Claude. The firewall is the primary defense.
-
-In locked-down mode, the agent only has access to a repo-scoped deploy key and a repo-specific API key, providing additional credential isolation.
+- **SSH agent forwarding** (default profile): agent has access to your host SSH keys. Firewall limits where it can connect.
+- **Deploy keys** (profile with `configure-git-ssh.sh`): agent can only push to the target repo.
+- **Browser login** (`CLAUDE_AUTH_MODE=browser`): agent authenticates as you to Claude.
+- **API key** (`CLAUDE_AUTH_MODE=api-key`): agent uses a repo-specific key, billed to your Anthropic Console account.
+- **Firewall**: always active regardless of configuration, default-deny to all non-whitelisted destinations.
 
 ### Known Limitations
 
@@ -476,11 +541,11 @@ Re-run `configure-git-ssh.sh` with debug logging:
 DEBUG_DEVCONTAINER=true /workspace/.devcontainer/scripts/configure-git-ssh.sh
 ```
 
-### Claude API key not found (locked-down mode)
+### Claude API key not found (`CLAUDE_AUTH_MODE=api-key`)
 
 Verify the 1Password item title matches: `Claude API Key {repo-name} {YYYYMMDD}`, in vault `Devcontainer {repo-name}`, with a field labeled `credential`.
 
-### Claude browser login fails (standard mode)
+### Claude browser login fails (`CLAUDE_AUTH_MODE=browser`)
 
 If the firewall blocks Claude's auth flow, check that `claude.ai` and `auth.anthropic.com` are in your `init-firewall.sh` domain list. Regenerate the firewall script if needed.
 
@@ -496,7 +561,7 @@ If the firewall blocks Claude's auth flow, check that `claude.ai` and `auth.anth
 
 ### config.local missing
 
-If `config.local` is missing, the container defaults to standard mode with the default profile. Create it if you need locked-down mode or a custom profile.
+If `config.local` is missing, the container defaults to `CLAUDE_AUTH_MODE=browser` with the default profile. Create it if you need API key auth or a custom profile.
 
 ---
 
@@ -514,7 +579,7 @@ If `config.local` is missing, the container defaults to standard mode with the d
 
 ### Updating Shared Scripts
 
-Edit files in `devcontainer/scripts/`, then re-run `init-devcontainer.sh` for each affected repo:
+Edit files in `devcontainer/scripts/` or `devcontainer/profiles/`, then re-run `init-devcontainer.sh` for each affected repo:
 
 ```bash
 ~/dev/cp/devcontainers/repo-init/init-devcontainer.sh /path/to/repo [example-name]
