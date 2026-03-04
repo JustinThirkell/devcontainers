@@ -481,8 +481,8 @@ If the firewall blocks Claude's auth flow, check that `claude.ai` and `auth.anth
 
 ```ini
 [user]
-    name = Claude
-    email = you+claude@example.com
+    name = Claude (for Justin Thirkell)
+    email = justin+claude@carepatron.com
 ```
 
 ### config.local missing
