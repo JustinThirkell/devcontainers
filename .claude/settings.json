@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//Users/justin/dev/oss/anthropics/claude-code/.devcontainer/**)"
+    ]
+  }
+}
