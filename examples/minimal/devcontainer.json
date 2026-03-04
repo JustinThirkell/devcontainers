@@ -1,42 +1,42 @@
 {
-	"name": "Claude Code Sandbox - ${localWorkspaceFolderBasename}",
-	"build": {
-		"dockerfile": "Dockerfile",
-		"args": {
-			"TZ": "${localEnv:TZ:America/Los_Angeles}",
-			"CLAUDE_CODE_VERSION": "latest"
-		}
-	},
-	"runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW"],
-	"customizations": {
-		"vscode": {
-			"extensions": ["anthropic.claude-code"],
-			"settings": {
-				"terminal.integrated.defaultProfile.linux": "zsh",
-				"terminal.integrated.profiles.linux": {
-					"bash": { "path": "bash", "icon": "terminal-bash" },
-					"zsh": { "path": "zsh" }
-				}
-			}
-		}
-	},
-	"remoteUser": "containeruser",
-	"mounts": [
-		"source=claude-code-bashhistory-${devcontainerId},target=/commandhistory,type=volume",
-		"source=claude-code-config-${devcontainerId},target=/home/containeruser/.claude,type=volume"
-	],
-	"containerEnv": {
-		"CLAUDE_CONFIG_DIR": "/home/containeruser/.claude",
-		"DEVCONTAINER_USE_GITHUB_DEPLOY_KEY": "${localEnv:DEVCONTAINER_USE_GITHUB_DEPLOY_KEY:}",
-		"DEBUG_DEVCONTAINER": "true"
-	},
+  "name": "Claude Code Sandbox - ${localWorkspaceFolderBasename}",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "args": {
+      "TZ": "${localEnv:TZ:America/Los_Angeles}",
+      "CLAUDE_CODE_VERSION": "latest"
+    }
+  },
+  "runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW"],
+  "customizations": {
+    "vscode": {
+      "extensions": ["anthropic.claude-code"],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "zsh",
+        "terminal.integrated.profiles.linux": {
+          "bash": { "path": "bash", "icon": "terminal-bash" },
+          "zsh": { "path": "zsh" }
+        }
+      }
+    }
+  },
+  "remoteUser": "containeruser",
+  "mounts": [
+    "source=claude-code-bashhistory-${devcontainerId},target=/commandhistory,type=volume",
+    "source=claude-code-config-${devcontainerId},target=/home/containeruser/.claude,type=volume"
+  ],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/containeruser/.claude",
+    "DEVCONTAINER_USE_GITHUB_DEPLOY_KEY": "${localEnv:DEVCONTAINER_USE_GITHUB_DEPLOY_KEY:}",
+    "DEBUG_DEVCONTAINER": "true"
+  },
 
-	"remoteEnv": {
-		"SSH_AUTH_SOCK": "${localEnv:DEVCONTAINER_USE_GITHUB_DEPLOY_KEY:${localEnv:SSH_AUTH_SOCK}}"
-	},
-	"workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
-	"workspaceFolder": "/workspace",
-	"postCreateCommand": "echo 'Container created successfully'",
-	"postStartCommand": "/workspace/.devcontainer/scripts/post-start-command.sh",
-	"waitFor": "postStartCommand"
+  "remoteEnv": {
+    "SSH_AUTH_SOCK": "${localEnv:DEVCONTAINER_USE_GITHUB_DEPLOY_KEY:${localEnv:SSH_AUTH_SOCK}}"
+  },
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
+  "workspaceFolder": "/workspace",
+  "postCreateCommand": "echo 'Container created successfully'",
+  "postStartCommand": "/workspace/.devcontainer/scripts/post-start-command.sh",
+  "waitFor": "postStartCommand"
 }

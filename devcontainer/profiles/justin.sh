@@ -20,12 +20,6 @@ info_log "Applying Justin's personal profile..."
 # Set up repo-scoped deploy key from 1Password (replaces host SSH agent)
 /workspace/.devcontainer/scripts/configure-git-ssh.sh
 
-# Install personal dotfiles (zsh config, aliases, shell preferences)
-DOTFILES_SCRIPT="/workspace/.devcontainer/scripts/install-dotfiles.sh"
-if [ -f "$DOTFILES_SCRIPT" ]; then
-    bash "$DOTFILES_SCRIPT"
-else
-    info_log "install-dotfiles.sh not found, skipping dotfiles setup"
-fi
+# Install personal zsh config, aliases, shell preferences etc here...
 
 info_log "Justin's profile complete."
