@@ -74,6 +74,10 @@ ENV PATH=$PATH:/usr/local/share/npm-global/bin
 RUN curl -fsSL https://claude.ai/install.sh | bash -s ${CLAUDE_CODE_VERSION}
 ENV PATH="/home/$USERNAME/.local/bin:$PATH"
 
+# Skip the bypass-permissions confirmation prompt (safe inside sandboxed container)
+RUN echo 'alias claude="claude --dangerously-skip-permissions"' >> /home/containeruser/.zshrc
+
+# Create Claude config directory (settings.json will be copied by postStartCommand)
 RUN mkdir -p /home/$USERNAME/.claude
 
 # Copy and set up firewall script
