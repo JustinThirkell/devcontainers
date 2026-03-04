@@ -10,5 +10,9 @@
   "statusLine": {
     "type": "command",
     "command": "npx ccusage@latest statusline"
-  }
+  },
+  "env": {
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+  },
+  "showTurnDuration": true
 }
