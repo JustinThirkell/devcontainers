@@ -26,11 +26,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   zsh \
   && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Install Node.js (required for Claude Code)
-RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
-  apt-get install -y nodejs && \
-  apt-get clean && rm -rf /var/lib/apt/lists/*
-
 # Install 1Password CLI
 RUN curl -sS https://downloads.1password.com/linux/keys/1password.asc | \
   gpg --dearmor --output /usr/share/keyrings/1password-archive-keyring.gpg && \
@@ -64,14 +59,9 @@ WORKDIR /workspace
 
 USER $USERNAME
 
-# Install global npm packages
-ENV NPM_CONFIG_PREFIX=/usr/local/share/npm-global
-ENV PATH=$PATH:/usr/local/share/npm-global/bin
-
-# Install Claude Code
-RUN sudo mkdir -p /usr/local/share/npm-global && \
-  sudo chown -R $USERNAME:$USERNAME /usr/local/share/npm-global && \
-  npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
+# Install Claude Code (native installer, replaces deprecated npm method)
+RUN curl -fsSL https://claude.ai/install.sh | bash -s ${CLAUDE_CODE_VERSION}
+ENV PATH="/home/$USERNAME/.local/bin:$PATH"
 
 RUN mkdir -p /home/$USERNAME/.claude
 

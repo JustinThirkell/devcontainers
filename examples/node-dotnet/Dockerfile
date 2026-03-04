@@ -70,10 +70,9 @@ USER $USERNAME
 ENV NPM_CONFIG_PREFIX=/usr/local/share/npm-global
 ENV PATH=$PATH:/usr/local/share/npm-global/bin
 
-# Install Claude Code
-RUN sudo mkdir -p /usr/local/share/npm-global && \
-  sudo chown -R $USERNAME:$USERNAME /usr/local/share/npm-global && \
-  npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
+# Install Claude Code (native installer, replaces deprecated npm method)
+RUN curl -fsSL https://claude.ai/install.sh | bash -s ${CLAUDE_CODE_VERSION}
+ENV PATH="/home/$USERNAME/.local/bin:$PATH"
 
 RUN mkdir -p /home/$USERNAME/.claude
 

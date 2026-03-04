@@ -27,11 +27,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   shellcheck \
   && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Install Node.js (required for Claude Code)
-RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
-  apt-get install -y nodejs && \
-  apt-get clean && rm -rf /var/lib/apt/lists/*
-
 # Install 1Password CLI
 RUN curl -sS https://downloads.1password.com/linux/keys/1password.asc | \
   gpg --dearmor --output /usr/share/keyrings/1password-archive-keyring.gpg && \
@@ -40,9 +35,6 @@ RUN curl -sS https://downloads.1password.com/linux/keys/1password.asc | \
   apt-get update && \
   apt-get install -y 1password-cli && \
   apt-get clean && rm -rf /var/lib/apt/lists/*
-
-# Upgrade npm to avoid optional dependency hang bug in npm 10
-RUN npm install -g npm@latest
 
 # Create non-root user
 ARG USERNAME=containeruser
@@ -60,21 +52,17 @@ ENV SHELL=/bin/zsh
 ENV EDITOR=nano
 ENV VISUAL=nano
 
-# Create workspace, config, and npm-global directories
-RUN mkdir -p /workspace /home/$USERNAME/.claude /usr/local/share/npm-global && \
-  chown -R $USERNAME:$USERNAME /workspace /home/$USERNAME/.claude /usr/local/share/npm-global
+# Create workspace and config directories
+RUN mkdir -p /workspace /home/$USERNAME/.claude && \
+  chown -R $USERNAME:$USERNAME /workspace /home/$USERNAME/.claude
 
 WORKDIR /workspace
 
 USER $USERNAME
 
-# Install global npm packages
-ENV NPM_CONFIG_PREFIX=/usr/local/share/npm-global
-ENV PATH=$PATH:/usr/local/share/npm-global/bin
-
-# Install Claude Code
-# --omit=optional skips platform-specific sharp binaries (npm 10 hangs fetching these)
-RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} --omit=optional
+# Install Claude Code (native installer, replaces deprecated npm method)
+RUN curl -fsSL https://claude.ai/install.sh | bash -s ${CLAUDE_CODE_VERSION}
+ENV PATH="/home/$USERNAME/.local/bin:$PATH"
 
 RUN mkdir -p /home/$USERNAME/.claude
 

@@ -110,9 +110,9 @@ RUN sh -c "$(wget -O- https://github.com/deluan/zsh-in-docker/releases/download/
   -a "export PROMPT_COMMAND='history -a' && export HISTFILE=/commandhistory/.bash_history" \
   -x
 
-# Install Claude Code
-# --omit=optional skips platform-specific sharp binaries (npm 10 hangs fetching these)
-RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} --omit=optional
+# Install Claude Code (native installer, replaces deprecated npm method)
+RUN curl -fsSL https://claude.ai/install.sh | bash -s ${CLAUDE_CODE_VERSION}
+ENV PATH="/home/containeruser/.local/bin:$PATH"
 
 # Create Claude config directory (settings.json will be copied by postStartCommand)
 RUN mkdir -p /home/containeruser/.claude
