@@ -32,7 +32,7 @@ if [ -f "$CLAUDE_SETTINGS_FILE" ]; then
     # conversation history and session state across container rebuilds. However,
     # we want SETTINGS to be version-controlled in git (not persisted in the volume).
     #
-    # By forcibly copying settings.json from git on every container start, we ensure:
+    # By forcibly copying settings.json from claude-settings.json on every container start, we ensure:
     # 1. Settings changes in git are immediately applied on next restart
     # 2. Settings are version-controlled and documented
     # 3. Conversation history is still preserved in the volume
