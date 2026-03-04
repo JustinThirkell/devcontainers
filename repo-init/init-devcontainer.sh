@@ -31,7 +31,7 @@ fi
 
 usage() {
   cat <<EOF
-Usage: $0 <target-repo-path> [example-name] [-yolo]
+Usage: $0 <target-repo-path> [example-name] [--yolo]
 
 Copies shared devcontainer infrastructure into a target repo.
 Optionally copies example files as starting points.
@@ -41,7 +41,7 @@ Arguments:
   example-name        Optional: example to copy (minimal, node, dotnet, node-dotnet, python)
 
 Options:
-  -yolo               Overwrite existing files without backup
+  --yolo               Overwrite existing files without backup
 
 If no example name is given, only shared infrastructure is copied.
 Engineer must create their own Dockerfile and devcontainer.json.
@@ -115,7 +115,7 @@ info_log "Starting devcontainer initialization..."
 # Parse arguments
 ARGS=()
 for arg in "$@"; do
-  if [ "$arg" = "-yolo" ]; then
+  if [ "$arg" = "--yolo" ]; then
     YOLO_MODE=true
     info_log "YOLO mode enabled: will overwrite files without backup"
   elif [ "$arg" = "-h" ] || [ "$arg" = "--help" ]; then
