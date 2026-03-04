@@ -6,14 +6,12 @@
   "sandbox": {
     "permissions": {
       "network": {
-        "allowedHosts": []
+        "allowedHosts": [],
+        "allowUnixSockets": ["~/.docker/run/docker.sock"]
       },
       "disk": {
         "read": {
           "allow": ["~/.docker"]
-        },
-        "write": {
-          "allow": ["~/.docker/run/docker.sock"]
         }
       }
     }
