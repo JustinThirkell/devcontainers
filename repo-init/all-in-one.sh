@@ -52,6 +52,7 @@ If no example name given, only shared infrastructure is copied.
 
 Options:
   --dotfiles-repo OWNER/REPO  Also add the deploy key to a dotfiles repo (read-only)
+  --skip-claude-key            Skip step 4 (Claude API key creation)
   -h, --help                  Show this help message
   -d, --debug                 Enable debug logging
 
@@ -75,6 +76,7 @@ main() {
   local TARGET_REPO_DIR=""
   local EXAMPLE_NAME=""
   local DOTFILES_REPO=""
+  local SKIP_CLAUDE_KEY=false
   while [[ $# -gt 0 ]]; do
     case $1 in
     -h | --help)
@@ -84,6 +86,10 @@ main() {
     -d | --debug)
       DEBUG=true
       export DEBUG=true
+      shift
+      ;;
+    --skip-claude-key)
+      SKIP_CLAUDE_KEY=true
       shift
       ;;
     --dotfiles-repo)
@@ -209,27 +215,34 @@ main() {
   # Step 4: Create Claude API Key
   # ============================================================================
 
-  info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  info_log "Step 4/5: Creating Claude API key"
-  info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  info_log ""
-  info_log "This step requires manual interaction:"
-  info_log "  1. Go to https://console.anthropic.com"
-  info_log "  2. Navigate to API Keys"
-  info_log "  3. Click Create Key"
-  info_log "  4. Name the key: ${REPO_NAME} $(date +%Y%m%d)"
-  info_log "  5. Copy the API key (starts with sk-ant-)"
-  info_log "  6. Paste it when prompted below"
-  info_log ""
+  if [ "$SKIP_CLAUDE_KEY" = true ]; then
+    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    info_log "Step 4/5: Skipping Claude API key (--skip-claude-key)"
+    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    info_log ""
+  else
+    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    info_log "Step 4/5: Creating Claude API key"
+    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    info_log ""
+    info_log "This step requires manual interaction:"
+    info_log "  1. Go to https://console.anthropic.com"
+    info_log "  2. Navigate to API Keys"
+    info_log "  3. Click Create Key"
+    info_log "  4. Name the key: ${REPO_NAME} $(date +%Y%m%d)"
+    info_log "  5. Copy the API key (starts with sk-ant-)"
+    info_log "  6. Paste it when prompted below"
+    info_log ""
 
-  cd "$TARGET_REPO_DIR"
-  if ! "$SCRIPT_DIR/claude-api-key.sh"; then
-    error_log "Failed to create Claude API key"
-    exit 1
+    cd "$TARGET_REPO_DIR"
+    if ! "$SCRIPT_DIR/claude-api-key.sh"; then
+      error_log "Failed to create Claude API key"
+      exit 1
+    fi
+
+    info_log "✓ Step 4 complete: Claude API key stored"
+    info_log ""
   fi
-
-  info_log "✓ Step 4 complete: Claude API key stored"
-  info_log ""
 
   # ============================================================================
   # Step 5: Initialize DevContainer
