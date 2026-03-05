@@ -201,28 +201,32 @@ copy_file "$REPO_ROOT/devcontainer/README.md" "$DEVCONTAINER_DIR/README.md"
 info_log "✓ Settings copied"
 
 # ============================================================================
-# 3. Generate init-firewall.sh (compose base + common domains + example domains)
+# 3. Generate firewall files (init-firewall.sh + firewall-allowed-domains.txt)
 # ============================================================================
 
-info_log "Generating init-firewall.sh..."
+info_log "Generating firewall files..."
 
 BASE_SCRIPT="$REPO_ROOT/devcontainer/firewall/init-firewall-base.sh"
 COMMON_DOMAINS="$REPO_ROOT/devcontainer/firewall/allowed-domains.txt"
 FIREWALL_OUTPUT="$DEVCONTAINER_DIR/init-firewall.sh"
+DOMAINS_OUTPUT="$DEVCONTAINER_DIR/firewall-allowed-domains.txt"
 
 if [ ! -f "$BASE_SCRIPT" ]; then
   error_log "Base firewall script not found: $BASE_SCRIPT"
   exit 1
 fi
 
-# Build combined domain list
-DOMAIN_LIST=""
+# Build combined domain list and write to file
+: >"$DOMAINS_OUTPUT" # start with empty file
+DOMAIN_COUNT=0
+
 if [ -f "$COMMON_DOMAINS" ]; then
   while IFS= read -r domain || [ -n "$domain" ]; do
     domain="${domain%%#*}"           # strip comments
     domain="${domain//[[:space:]]/}" # strip whitespace
     [ -z "$domain" ] && continue
-    DOMAIN_LIST="$DOMAIN_LIST $domain"
+    echo "$domain" >>"$DOMAINS_OUTPUT"
+    DOMAIN_COUNT=$((DOMAIN_COUNT + 1))
   done <"$COMMON_DOMAINS"
 fi
 
@@ -232,25 +236,16 @@ if [ -n "$EXAMPLE_NAME" ] && [ -f "$REPO_ROOT/examples/$EXAMPLE_NAME/firewall-al
     domain="${domain%%#*}"
     domain="${domain//[[:space:]]/}"
     [ -z "$domain" ] && continue
-    DOMAIN_LIST="$DOMAIN_LIST $domain"
+    echo "$domain" >>"$DOMAINS_OUTPUT"
+    DOMAIN_COUNT=$((DOMAIN_COUNT + 1))
   done <"$EXAMPLE_DOMAINS"
   info_log "Included example domains from: $EXAMPLE_NAME/firewall-allowed-domains.txt"
 fi
 
-DOMAIN_LIST="${DOMAIN_LIST## }" # trim leading space
-
-# Substitute domain list into base script
-if [ -z "$DOMAIN_LIST" ]; then
-  DOMAIN_BASH_LIST=""
-else
-  # Format: "domain1" "domain2" "domain3"
-  DOMAIN_BASH_LIST=$(echo "$DOMAIN_LIST" | tr ' ' '\n' | sed 's/^/"/' | sed 's/$/"/' | tr '\n' ' ')
-fi
-
-# Replace ALLOWED_DOMAINS_LIST placeholder with actual domains
-sed "s|ALLOWED_DOMAINS_LIST|${DOMAIN_BASH_LIST}|g" "$BASE_SCRIPT" >"$FIREWALL_OUTPUT"
+# Copy base firewall script as-is (domains are read from file at runtime)
+cp "$BASE_SCRIPT" "$FIREWALL_OUTPUT"
 chmod +x "$FIREWALL_OUTPUT"
-info_log "✓ init-firewall.sh generated (domains: ${DOMAIN_LIST:-none})"
+info_log "✓ Firewall files generated ($DOMAIN_COUNT domains)"
 
 # ============================================================================
 # 4. Optionally copy example files
