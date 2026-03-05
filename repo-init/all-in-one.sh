@@ -40,8 +40,9 @@ Steps:
   1. Create 1Password vault
   2. Create 1Password service account
   3. Create GitHub deploy key (optionally also for a dotfiles repo)
-  4. Create Claude API key (interactive)
-  5. Copy DevContainer shared infrastructure (and optionally example files)
+  4. Create GitHub signing key (for git commit signing)
+  5. Create Claude API key (interactive)
+  6. Copy DevContainer shared infrastructure (and optionally example files)
 
 Arguments:
   target-repo-directory    Path to the target repository directory
@@ -52,7 +53,8 @@ If no example name given, only shared infrastructure is copied.
 
 Options:
   --dotfiles-repo OWNER/REPO  Also add the deploy key to a dotfiles repo (read-only)
-  --skip-claude-key            Skip step 4 (Claude API key creation)
+  --skip-signing-key           Skip step 4 (GitHub signing key creation)
+  --skip-claude-key            Skip step 5 (Claude API key creation)
   -h, --help                  Show this help message
   -d, --debug                 Enable debug logging
 
@@ -76,6 +78,7 @@ main() {
   local TARGET_REPO_DIR=""
   local EXAMPLE_NAME=""
   local DOTFILES_REPO=""
+  local SKIP_SIGNING_KEY=false
   local SKIP_CLAUDE_KEY=false
   while [[ $# -gt 0 ]]; do
     case $1 in
@@ -86,6 +89,10 @@ main() {
     -d | --debug)
       DEBUG=true
       export DEBUG=true
+      shift
+      ;;
+    --skip-signing-key)
+      SKIP_SIGNING_KEY=true
       shift
       ;;
     --skip-claude-key)
@@ -212,17 +219,41 @@ main() {
   info_log ""
 
   # ============================================================================
-  # Step 4: Create Claude API Key
+  # Step 4: Create GitHub Signing Key
   # ============================================================================
 
-  if [ "$SKIP_CLAUDE_KEY" = true ]; then
+  if [ "$SKIP_SIGNING_KEY" = true ]; then
     info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    info_log "Step 4/5: Skipping Claude API key (--skip-claude-key)"
+    info_log "Step 4/6: Skipping GitHub signing key (--skip-signing-key)"
     info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     info_log ""
   else
     info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    info_log "Step 4/5: Creating Claude API key"
+    info_log "Step 4/6: Creating GitHub signing key"
+    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+    cd "$TARGET_REPO_DIR"
+    if ! "$SCRIPT_DIR/github-signing-key.sh"; then
+      error_log "Failed to create GitHub signing key"
+      exit 1
+    fi
+
+    info_log "✓ Step 4 complete: GitHub signing key created"
+    info_log ""
+  fi
+
+  # ============================================================================
+  # Step 5: Create Claude API Key
+  # ============================================================================
+
+  if [ "$SKIP_CLAUDE_KEY" = true ]; then
+    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    info_log "Step 5/6: Skipping Claude API key (--skip-claude-key)"
+    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    info_log ""
+  else
+    info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+    info_log "Step 5/6: Creating Claude API key"
     info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     info_log ""
     info_log "This step requires manual interaction:"
@@ -240,16 +271,16 @@ main() {
       exit 1
     fi
 
-    info_log "✓ Step 4 complete: Claude API key stored"
+    info_log "✓ Step 5 complete: Claude API key stored"
     info_log ""
   fi
 
   # ============================================================================
-  # Step 5: Initialize DevContainer
+  # Step 6: Initialize DevContainer
   # ============================================================================
 
   info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  info_log "Step 5/5: Initializing DevContainer"
+  info_log "Step 6/6: Initializing DevContainer"
   info_log "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
   cd "$TARGET_REPO_DIR"
@@ -258,7 +289,7 @@ main() {
     exit 1
   fi
 
-  info_log "✓ Step 5 complete: DevContainer initialized"
+  info_log "✓ Step 6 complete: DevContainer initialized"
   info_log ""
 
   # ============================================================================
