@@ -448,6 +448,20 @@ GitHub is handled via `api.github.com/meta` CIDRs (more reliable than DNS for Gi
 
 The `.web` ranges (`github.com` HTTPS) are excluded — not needed for devcontainer operations.
 
+### Monitoring Blocked Connections
+
+The firewall logs every blocked outbound connection attempt to the kernel log with the prefix `FIREWALL-BLOCKED:`. To watch for blocked attempts in real time inside the container:
+
+```bash
+dmesg -w | grep "FIREWALL-BLOCKED"
+```
+
+Each log entry includes the destination IP, port, and UID of the process that attempted the connection. To identify the domain, reverse-lookup the IP:
+
+```bash
+dig +short -x <IP>
+```
+
 ### Adding Custom Domains
 
 Edit `.devcontainer/init-firewall.sh` in your repo directly and commit.

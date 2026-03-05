@@ -190,8 +190,9 @@ debug_log "Allowing established connections..."
 iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
 iptables -A OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
 
-# Explicitly REJECT remaining outbound traffic
-debug_log "Setting up reject rule for all other traffic..."
+# Log and REJECT remaining outbound traffic
+debug_log "Setting up logging and reject rules for all other traffic..."
+iptables -A OUTPUT -j LOG --log-prefix "FIREWALL-BLOCKED: " --log-level 4
 iptables -A OUTPUT -j REJECT --reject-with icmp-admin-prohibited
 
 info_log "Firewall configuration complete"
