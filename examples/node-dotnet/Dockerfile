@@ -4,10 +4,10 @@ ARG TZ
 ENV TZ="${TZ:-America/Los_Angeles}"
 
 ARG CLAUDE_CODE_VERSION=latest
-ARG NODE_VERSION=20
+ARG NODE_VERSION=24
 
 # Install basic development tools, iptables/ipset, and dependencies for 1Password CLI
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
   bash \
   curl \
   ca-certificates \
@@ -17,16 +17,31 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   iptables \
   ipset \
   dnsutils \
+  aggregate \
   jq \
   less \
+  man-db \
   nano \
+  vim \
   procps \
   sudo \
   unzip \
   fzf \
   zsh \
+  wget \
+  gh \
+  openssh-client \
+  locales \
+  zsh-syntax-highlighting \
   postgresql-client \
   && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Configure locale
+RUN sed -i -e 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen && \
+  locale-gen
+ENV LANG=en_US.UTF-8 \
+  LANGUAGE=en_US:en \
+  LC_ALL=en_US.UTF-8
 
 # Install Node.js
 RUN curl -fsSL https://deb.nodesource.com/setup_${NODE_VERSION}.x | bash - && \
@@ -58,6 +73,13 @@ RUN mkdir -p /workspace /home/$USERNAME/.claude && \
   chown -R $USERNAME:$USERNAME /workspace /home/$USERNAME/.claude
 WORKDIR /workspace
 
+# Install git-delta for better diffs
+ARG GIT_DELTA_VERSION=0.18.2
+RUN ARCH=$(dpkg --print-architecture) && \
+  wget "https://github.com/dandavison/delta/releases/download/${GIT_DELTA_VERSION}/git-delta_${GIT_DELTA_VERSION}_${ARCH}.deb" && \
+  dpkg -i "git-delta_${GIT_DELTA_VERSION}_${ARCH}.deb" && \
+  rm "git-delta_${GIT_DELTA_VERSION}_${ARCH}.deb"
+
 USER $USERNAME
 ENV DEVCONTAINER=true \
   NPM_CONFIG_PREFIX=/usr/local/share/npm-global \
@@ -65,6 +87,16 @@ ENV DEVCONTAINER=true \
   SHELL=/bin/zsh \
   EDITOR="code --wait" \
   VISUAL="code --wait"
+
+# Install Oh My Zsh and configure default shell
+ARG ZSH_IN_DOCKER_VERSION=1.2.0
+RUN sh -c "$(wget -O- https://github.com/deluan/zsh-in-docker/releases/download/v${ZSH_IN_DOCKER_VERSION}/zsh-in-docker.sh)" -- \
+  -p git \
+  -p fzf \
+  -a "source /usr/share/doc/fzf/examples/key-bindings.zsh" \
+  -a "source /usr/share/doc/fzf/examples/completion.zsh" \
+  -a "export PROMPT_COMMAND='history -a' && export HISTFILE=/commandhistory/.bash_history" \
+  -x
 
 # Install Claude Code (native installer, replaces deprecated npm method)
 RUN curl -fsSL https://claude.ai/install.sh | bash -s ${CLAUDE_CODE_VERSION}
